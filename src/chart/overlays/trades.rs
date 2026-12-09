@@ -26,12 +26,13 @@ impl CandlestickChart {
     pub(super) fn draw_trade_markers<PriceToY, IdxToCx>(
         &self,
         ctx: &mut TradingOverlayContext<'_, PriceToY, IdxToCx>,
-    ) where
+    ) -> bool
+    where
         PriceToY: Fn(f64) -> f32,
         IdxToCx: Fn(usize) -> f32,
     {
         if !self.show_trade_markers || self.trade_markers.is_empty() || ctx.price_range <= 0.0 {
-            return;
+            return false;
         }
 
         let groups = visible_trade_marker_groups(
@@ -41,14 +42,14 @@ impl CandlestickChart {
             ctx.last_vis,
         );
         if groups.is_empty() || ctx.price_h < TRADE_MARKER_MIN_PRICE_HEIGHT {
-            return;
+            return false;
         }
 
         for group in &groups {
             self.draw_trade_marker_group(ctx, group);
         }
 
-        self.draw_trade_marker_hover(ctx, &groups);
+        self.draw_trade_marker_hover(ctx, &groups)
     }
 
     fn draw_trade_marker_group<PriceToY, IdxToCx>(
@@ -94,20 +95,21 @@ impl CandlestickChart {
         &self,
         ctx: &mut TradingOverlayContext<'_, PriceToY, IdxToCx>,
         groups: &[TradeMarkerGroup],
-    ) where
+    ) -> bool
+    where
         PriceToY: Fn(f64) -> f32,
         IdxToCx: Fn(usize) -> f32,
     {
         let Some(pos) = ctx.state.cursor_position else {
-            return;
+            return false;
         };
         let visual_pos = ctx.fisheye.project(pos);
         if visual_pos.x > ctx.chart_w || visual_pos.y > ctx.price_h {
-            return;
+            return false;
         }
 
         let Some((group, _dist)) = nearest_trade_marker_group(ctx, groups, pos) else {
-            return;
+            return false;
         };
 
         let side = if group.is_buy {
@@ -158,6 +160,7 @@ impl CandlestickChart {
         let mut tooltip_surface =
             TooltipSurface::new(ctx.frame, ctx.theme, visual_pos, ctx.chart_w, ctx.price_h);
         tooltip_surface.draw_card(Point::new(card_x, card_y), card_size, &lines);
+        true
     }
 }
 

@@ -159,6 +159,7 @@ impl CandlestickChart {
             width: bounds.width,
             height: chart_h,
         };
+        let mut fill_card_visible = false;
         overlay_frame.with_clip(chart_region, |frame| {
             let mut trading_overlay_context = TradingOverlayContext {
                 frame: &mut *frame,
@@ -177,7 +178,7 @@ impl CandlestickChart {
                 price_to_y: &price_to_y,
                 idx_to_cx: &idx_to_cx,
             };
-            self.draw_trading_overlays(&mut trading_overlay_context);
+            fill_card_visible = self.draw_trading_overlays(&mut trading_overlay_context);
 
             let mut annotation_overlay_context = AnnotationOverlayContext {
                 frame: &mut *frame,
@@ -209,7 +210,7 @@ impl CandlestickChart {
             fisheye,
             price_to_y: &price_to_y,
         };
-        self.draw_crosshair_overlay(&mut crosshair_context);
+        self.draw_crosshair_overlay(&mut crosshair_context, fill_card_visible);
         self.draw_next_candle_countdown(
             &mut overlay_frame,
             theme,

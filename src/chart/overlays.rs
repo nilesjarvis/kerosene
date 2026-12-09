@@ -41,10 +41,12 @@ where
 }
 
 impl CandlestickChart {
+    /// Returns whether the cursor is showing a trade fill card.
     pub(super) fn draw_trading_overlays<PriceToY, IdxToCx>(
         &self,
         ctx: &mut TradingOverlayContext<'_, PriceToY, IdxToCx>,
-    ) where
+    ) -> bool
+    where
         PriceToY: Fn(f64) -> f32,
         IdxToCx: Fn(usize) -> f32,
     {
@@ -57,7 +59,7 @@ impl CandlestickChart {
             self.draw_active_position_lines(ctx);
             self.draw_active_order_lines(ctx);
         }
-        self.draw_trade_markers(ctx);
+        self.draw_trade_markers(ctx)
     }
 
     fn should_draw_position_and_order_overlays(&self) -> bool {

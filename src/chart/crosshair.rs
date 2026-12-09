@@ -75,6 +75,7 @@ impl CandlestickChart {
     pub(super) fn draw_crosshair_overlay<PriceToY>(
         &self,
         ctx: &mut CrosshairOverlayContext<'_, PriceToY>,
+        fill_card_visible: bool,
     ) where
         PriceToY: Fn(f64) -> f32,
     {
@@ -82,6 +83,10 @@ impl CandlestickChart {
         // without a cursor so a hot chart is never mistaken for a safe one.
         if self.crosshair_style.is_game_hud() && self.hud_armed {
             self.draw_hud_armed_frame(ctx.frame, ctx.chart_w, ctx.price_h);
+        }
+
+        if fill_card_visible && self.crosshair_style.is_game_hud() {
+            return;
         }
 
         let Some(data_pos) = ctx.state.cursor_position else {

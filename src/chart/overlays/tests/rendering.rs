@@ -1,6 +1,8 @@
 use super::*;
+use crate::chart::model::TradeMarker;
 use crate::chart::state::DragKind;
 use crate::chart::{OrderOverlay, OrderOverlayPendingState, PositionOverlay};
+use crate::config::ChartCrosshairStyle;
 use iced::advanced::graphics::geometry::Renderer as _;
 use iced::advanced::renderer::Headless;
 use iced::{Font, Pixels, Rectangle, Renderer, Size};
@@ -81,7 +83,7 @@ fn render(
     let price_to_y = |price| (140.0 - price) as f32 * 3.0;
     let right_axis_badges =
         chart.right_axis_badge_layout(state, PRICE_H, 80.0, CHART_W, fisheye, &price_to_y);
-    chart.draw_trading_overlays(&mut TradingOverlayContext {
+    let fill_card_visible = chart.draw_trading_overlays(&mut TradingOverlayContext {
         frame: &mut frame,
         state,
         theme,
@@ -98,6 +100,24 @@ fn render(
         price_to_y: &price_to_y,
         idx_to_cx: &|_| 100.0,
     });
+    chart.draw_crosshair_overlay(
+        &mut crate::chart::crosshair::CrosshairOverlayContext {
+            frame: &mut frame,
+            state,
+            theme,
+            chart_w: CHART_W,
+            chart_h: PRICE_H,
+            funding_panel_h: 0.0,
+            session_panel_h: 0.0,
+            price_h: PRICE_H,
+            price_hi: 140.0,
+            price_range: 80.0,
+            step: 10.0,
+            fisheye,
+            price_to_y: &price_to_y,
+        },
+        fill_card_visible,
+    );
     iced::advanced::Renderer::reset(renderer, bounds);
     renderer.draw_geometry(frame.into_geometry());
     let pixels = renderer.screenshot(Size::new(WIDTH, HEIGHT), 1.0, theme.palette().background);
@@ -171,6 +191,40 @@ async fn trading_overlays_render_pending_dragged_and_private_states() {
                     "orders should render with position prices obscured"
                 );
             }
+        }
+    }
+}
+
+#[tokio::test]
+async fn gaming_hud_yields_to_buy_and_sell_fill_cards() {
+    let mut renderer = Renderer::new(Font::DEFAULT, Pixels(12.0), Some("tiny-skia"))
+        .await
+        .expect("software renderer");
+    let mut chart = overlay_chart(0);
+    let fisheye = ChartFisheye::new(false, 0.0, CHART_W, PRICE_H);
+    for (is_buy, marker_y) in [(true, 161.0), (false, 79.0)] {
+        chart.trade_markers = vec![TradeMarker {
+            time_ms: 1,
+            price: 100.0,
+            size: 1.0,
+            is_buy,
+        }];
+        let state = ChartState {
+            cursor_position: Some(iced::Point::new(100.0, marker_y)),
+            ..Default::default()
+        };
+        for markers_visible in [true, false] {
+            chart.show_trade_markers = markers_visible;
+            let [hud, racing] =
+                [ChartCrosshairStyle::Hud, ChartCrosshairStyle::RacingHud].map(|style| {
+                    chart.crosshair_style = style;
+                    render(&chart, &state, &mut renderer, &Theme::Dark, fisheye)
+                });
+            assert_eq!(
+                hud == racing,
+                markers_visible,
+                "HUD styles should yield only while the fill card is visible"
+            );
         }
     }
 }
