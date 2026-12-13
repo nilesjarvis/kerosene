@@ -128,8 +128,7 @@ pub(crate) struct SpaghettiChartInstance {
 
 impl SpaghettiChartInstance {
     /// Restore chart settings before the caller resolves symbols and schedules
-    /// data requests. Session granularity is normalized separately with the
-    /// current time.
+    /// data requests. The session is normalized separately with the current time.
     pub(crate) fn from_config(config: &crate::config::SpaghettiChartConfig) -> Self {
         let mut inst = Self::new_empty(config.id);
         inst.watchlist_preset_id = (!config.pair_mode)
@@ -278,13 +277,14 @@ impl TradingTerminal {
         session_granularity: Option<Timeframe>,
         now_ms: u64,
     ) -> (Timeframe, u64) {
-        if let Some(session) = session {
-            let (granularity, start) =
-                Self::spaghetti_session_fetch_granularity(session, session_granularity, now_ms);
-            (granularity, start)
-        } else {
-            (tf, now_ms.saturating_sub(tf.lookback_ms()))
-        }
+        let Some(start) = session.and_then(|session| session.start_ms(now_ms)) else {
+            return (tf, now_ms.saturating_sub(tf.lookback_ms()));
+        };
+        let span = now_ms.saturating_sub(start);
+        let granularity = session_granularity
+            .filter(|tf| Self::spaghetti_session_granularity_fits(span, *tf))
+            .unwrap_or_else(|| Self::spaghetti_auto_session_granularity(span));
+        (granularity, start)
     }
 
     pub(crate) fn spaghetti_auto_session_granularity(span_ms: u64) -> Timeframe {
@@ -309,41 +309,21 @@ impl TradingTerminal {
         candle_count <= SPAGHETTI_MAX_SESSION_CANDLES
     }
 
-    pub(crate) fn spaghetti_session_fetch_granularity(
-        session: spaghetti::Session,
-        session_granularity: Option<Timeframe>,
-        now_ms: u64,
-    ) -> (Timeframe, u64) {
-        let start = session.last_open_ms(now_ms);
-        let span = now_ms.saturating_sub(start);
-        let auto = Self::spaghetti_auto_session_granularity(span);
-        let granularity = session_granularity
-            .filter(|tf| Self::spaghetti_session_granularity_fits(span, *tf))
-            .unwrap_or(auto);
-        (granularity, start)
-    }
-
     pub(crate) fn spaghetti_effective_timeframe_for(
         interval: Timeframe,
         session: Option<spaghetti::Session>,
         session_granularity: Option<Timeframe>,
         now_ms: u64,
     ) -> Timeframe {
-        if let Some(session) = session {
-            Self::spaghetti_session_fetch_granularity(session, session_granularity, now_ms).0
-        } else {
-            interval
-        }
+        Self::spaghetti_fetch_plan(interval, session, session_granularity, now_ms).0
     }
 
-    pub(crate) fn normalize_spaghetti_session_granularity(
-        inst: &mut SpaghettiChartInstance,
-        now_ms: u64,
-    ) {
-        let Some(session) = inst.canvas.active_session else {
+    pub(crate) fn normalize_spaghetti_session(inst: &mut SpaghettiChartInstance, now_ms: u64) {
+        inst.canvas.base_timestamp = inst.canvas.active_session.and_then(|s| s.start_ms(now_ms));
+        let Some(start) = inst.canvas.base_timestamp else {
+            inst.canvas.active_session = None;
             return;
         };
-        let start = session.last_open_ms(now_ms);
         let span = now_ms.saturating_sub(start);
         if let Some(tf) = inst.session_granularity
             && !Self::spaghetti_session_granularity_fits(span, tf)
@@ -353,15 +333,12 @@ impl TradingTerminal {
     }
 
     pub(crate) fn refresh_spaghetti_session_anchor(inst: &mut SpaghettiChartInstance) {
-        let Some(session) = inst.canvas.active_session else {
-            inst.canvas.base_timestamp = None;
-            return;
-        };
-
         // Use wall-clock time for the session anchor so the open is correct
         // immediately at session start (e.g., 9:30 AM ET), not delayed until
         // the first completed candle arrives.
-        let now = Self::now_ms();
-        inst.canvas.base_timestamp = Some(session.last_open_ms(now));
+        inst.canvas.base_timestamp = inst
+            .canvas
+            .active_session
+            .and_then(|s| s.start_ms(Self::now_ms()));
     }
 }

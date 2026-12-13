@@ -1,4 +1,4 @@
-use crate::market_sessions::{MarketSession, SessionAnchor};
+use crate::market_sessions::{MarketSession, SessionAnchor, current_weekend_start_ms};
 
 // ---------------------------------------------------------------------------
 // Session-based starting points
@@ -15,6 +15,8 @@ pub enum Session {
     Asia,
     /// Most recent UTC midnight.
     UtcDay,
+    /// Saturday 00:00 UTC during the current weekend.
+    Weekend,
     /// Most recent UTC week start (Monday 00:00 UTC).
     UtcWeek,
     /// Most recent UTC month start (day 1, 00:00 UTC).
@@ -30,6 +32,7 @@ impl Session {
             Session::Europe => "EU",
             Session::Asia => "Asia",
             Session::UtcDay => "UTC D",
+            Session::Weekend => "Weekend",
             Session::UtcWeek => "UTC W",
             Session::UtcMonth => "UTC M",
             Session::UtcYear => "UTC Y",
@@ -42,6 +45,7 @@ impl Session {
             Session::Europe => "eu",
             Session::Asia => "asia",
             Session::UtcDay => "utc_day",
+            Session::Weekend => "weekend",
             Session::UtcWeek => "utc_week",
             Session::UtcMonth => "utc_month",
             Session::UtcYear => "utc_year",
@@ -54,6 +58,7 @@ impl Session {
             "eu" => Some(Session::Europe),
             "asia" => Some(Session::Asia),
             "utc_day" => Some(Session::UtcDay),
+            "weekend" => Some(Session::Weekend),
             "utc_week" => Some(Session::UtcWeek),
             "utc_month" => Some(Session::UtcMonth),
             "utc_year" => Some(Session::UtcYear),
@@ -61,22 +66,23 @@ impl Session {
         }
     }
 
-    fn anchor(self) -> SessionAnchor {
-        match self {
+    pub fn is_available(self, reference_ms: u64) -> bool {
+        self != Self::Weekend || current_weekend_start_ms(reference_ms).is_some()
+    }
+
+    /// The comparison start, or None when the session is unavailable.
+    pub fn start_ms(self, reference_ms: u64) -> Option<u64> {
+        let anchor = match self {
             Session::US => SessionAnchor::Market(MarketSession::NewYork),
             Session::Europe => SessionAnchor::Market(MarketSession::London),
             Session::Asia => SessionAnchor::Market(MarketSession::Asia),
             Session::UtcDay => SessionAnchor::UtcDay,
+            Session::Weekend => return current_weekend_start_ms(reference_ms),
             Session::UtcWeek => SessionAnchor::UtcWeek,
             Session::UtcMonth => SessionAnchor::UtcMonth,
             Session::UtcYear => SessionAnchor::UtcYear,
-        }
-    }
-
-    /// Compute the most recent session open timestamp (in ms) before
-    /// `reference_ms`, using timezone-aware equity session opens.
-    pub fn last_open_ms(self, reference_ms: u64) -> u64 {
-        self.anchor().last_open_ms(reference_ms)
+        };
+        Some(anchor.last_open_ms(reference_ms))
     }
 }
 
@@ -85,6 +91,7 @@ pub const SESSION_OPTIONS: &[Session] = &[
     Session::Europe,
     Session::Asia,
     Session::UtcDay,
+    Session::Weekend,
     Session::UtcWeek,
     Session::UtcMonth,
     Session::UtcYear,

@@ -25,10 +25,12 @@ impl TradingTerminal {
             let mut r = row![].spacing(0).align_y(iced::Alignment::Center);
 
             let mut options = vec![AnchorGranularityOption::Auto];
-            let session_span = inst.canvas.active_session.map(|session| {
-                let now_ms = self.status_bar_now_ms;
-                now_ms.saturating_sub(session.last_open_ms(now_ms))
-            });
+            let now_ms = self.status_bar_now_ms;
+            let session_span = inst
+                .canvas
+                .active_session
+                .and_then(|session| session.start_ms(now_ms))
+                .map(|start| now_ms.saturating_sub(start));
             for &tf in TIMEFRAME_OPTIONS {
                 if session_span
                     .is_none_or(|span| Self::spaghetti_session_granularity_fits(span, tf))
@@ -100,6 +102,9 @@ impl TradingTerminal {
             let active_session = inst.canvas.active_session;
 
             for &session in spaghetti::SESSION_OPTIONS {
+                if !session.is_available(self.status_bar_now_ms) {
+                    continue;
+                }
                 let is_active = active_session == Some(session);
                 tf_row =
                     tf_row

@@ -34,17 +34,16 @@ impl TradingTerminal {
         let mut inst_session_granularity = None;
 
         if let Some(inst) = self.spaghetti_charts.get_mut(&id) {
-            let in_anchor_mode = inst.canvas.active_session.is_some();
             let has_unloaded_series = inst.canvas.series.iter().any(|series| !series.loaded);
+            let now_ms = Self::now_ms();
 
-            if in_anchor_mode {
-                let requested_granularity = if let Some(session) = inst.canvas.active_session {
-                    let start = session.last_open_ms(Self::now_ms());
-                    let span = Self::now_ms().saturating_sub(start);
-                    Self::spaghetti_session_granularity_fits(span, tf).then_some(tf)
-                } else {
-                    Some(tf)
+            if let Some(session) = inst.canvas.active_session {
+                let Some(start) = session.start_ms(now_ms) else {
+                    return self.set_spaghetti_session(id, None);
                 };
+                let span = now_ms.saturating_sub(start);
+                let requested_granularity =
+                    Self::spaghetti_session_granularity_fits(span, tf).then_some(tf);
 
                 if inst.session_granularity == requested_granularity && !has_unloaded_series {
                     return Task::none();

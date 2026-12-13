@@ -129,7 +129,7 @@ impl TradingTerminal {
             let sid = scfg.id;
             let mut inst = SpaghettiChartInstance::from_config(scfg);
             let tf = inst.interval;
-            Self::normalize_spaghetti_session_granularity(&mut inst, Self::now_ms());
+            Self::normalize_spaghetti_session(&mut inst, Self::now_ms());
             let mut seen_symbols = std::collections::HashSet::new();
 
             for sym_key in scfg

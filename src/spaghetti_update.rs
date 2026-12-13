@@ -78,6 +78,35 @@ mod tests {
     use iced::{Color, widget::pane_grid};
 
     #[test]
+    fn weekend_expiry_reloads_only_the_affected_chart_once() {
+        let mut terminal = TradingTerminal::boot().0;
+        terminal.spaghetti_charts.clear();
+        // 2026-03-30 00:00 UTC
+        let monday = 1_774_828_800_000;
+        for (id, session) in [(7, Session::Weekend), (8, Session::UtcWeek)] {
+            let mut chart = SpaghettiChartInstance::new_empty(id);
+            chart.canvas.active_session = Some(session);
+            chart.canvas.base_timestamp = session.start_ms(monday - 1);
+            chart.canvas.series.push(loaded_series("BTC"));
+            terminal.spaghetti_charts.insert(id, chart);
+        }
+
+        assert_eq!(terminal.expire_spaghetti_sessions(monday - 1).units(), 0);
+        assert_eq!(terminal.expire_spaghetti_sessions(monday).units(), 1);
+        let weekend = &terminal.spaghetti_charts[&7].canvas;
+        assert_eq!(weekend.active_session, None);
+        assert_eq!(weekend.base_timestamp, None);
+        assert!(!weekend.series[0].loaded);
+        let week = &terminal.spaghetti_charts[&8].canvas;
+        assert_eq!(week.active_session, Some(Session::UtcWeek));
+        assert!(week.series[0].loaded);
+        assert_eq!(
+            terminal.expire_spaghetti_sessions(monday + 1_000).units(),
+            0
+        );
+    }
+
+    #[test]
     fn spaghetti_candle_lagged_retains_chart_series() {
         let mut terminal = TradingTerminal::boot().0;
         terminal.spaghetti_charts.clear();

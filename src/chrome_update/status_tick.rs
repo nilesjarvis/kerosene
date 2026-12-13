@@ -17,6 +17,7 @@ impl TradingTerminal {
             self.stop_chase_if_limits_reached(now),
             self.retry_stopped_chase_cancels(now),
             self.sync_outcome_volume_demand(),
+            self.expire_spaghetti_sessions(now_ms),
         ];
         tasks.extend(self.queue_chart_asset_context_rest_fetches(now_ms));
         tasks.extend(self.queue_chart_open_interest_caps(now_ms));

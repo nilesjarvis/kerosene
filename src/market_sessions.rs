@@ -166,6 +166,17 @@ impl SessionAnchor {
     }
 }
 
+/// Saturday midnight UTC, only while the reference falls on that weekend.
+pub(crate) fn current_weekend_start_ms(reference_ms: u64) -> Option<u64> {
+    let date = utc_from_ms(reference_ms)?.date_naive();
+    let saturday = match date.weekday() {
+        Weekday::Sat => date,
+        Weekday::Sun => date.pred_opt()?,
+        _ => return None,
+    };
+    utc_boundary_ms(saturday.year(), saturday.month(), saturday.day())
+}
+
 pub(crate) fn visible_session_ranges(start_ms: u64, end_ms: u64) -> Vec<MarketSessionRange> {
     if end_ms <= start_ms {
         return Vec::new();

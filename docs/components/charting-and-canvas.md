@@ -711,6 +711,12 @@ They support:
 - style controls
 - zoom/scroll/Y-scale interaction
 
+The **Weekend** button appears from Saturday 00:00 UTC until Monday 00:00 UTC.
+It compares all selected symbols from Saturday midnight, including on Sunday.
+At Monday midnight the chart returns to its regular timeframe. Saved layouts
+use the existing `anchor` field with the value `"weekend"`. Loading one on a
+weekday also restores the regular timeframe.
+
 Key modules:
 
 - `spaghetti_state.rs`
