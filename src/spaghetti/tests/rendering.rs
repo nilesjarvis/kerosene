@@ -1,6 +1,6 @@
 use super::*;
 use crate::config::ChartCrosshairStyle;
-use crate::spaghetti::SpaghettiChartState;
+use crate::spaghetti::{SpaghettiChartState, Volatility, VolatilityWindow};
 use iced::advanced::graphics::geometry::Renderer as _;
 use iced::advanced::renderer::Headless;
 use iced::widget::canvas::Program;
@@ -78,6 +78,49 @@ fn time_axis_pixels(pixels: &[u8], width: u32) -> Vec<u8> {
         .skip(HEIGHT as usize - super::super::TIME_AXIS_HEIGHT as usize + 2)
         .flat_map(|row| row[..chart_w * 4].iter().copied())
         .collect()
+}
+
+#[tokio::test]
+async fn volatility_renders_daily_points_on_open_and_tracks_hover() {
+    let mut renderer = Renderer::new(Font::DEFAULT, Pixels(12.0), Some("tiny-skia"))
+        .await
+        .expect("software renderer");
+    let mut chart = comparison_chart();
+    let mut rv = Volatility::new(VolatilityWindow::Days30);
+    for (i, series) in chart.series.iter_mut().enumerate() {
+        series.candles = (0..=120)
+            .map(|day| {
+                let close = 100.0 + (day as f64 * 0.2).sin() * (2.0 + i as f64);
+                candle_at(day * HOUR * 24, close)
+            })
+            .collect();
+        rv.update(series);
+    }
+    chart.volatility = Some(rv);
+    chart.reset_epoch = 1;
+    let day = HOUR * 24;
+    assert_eq!(
+        chart.time_range(&chart.loaded_series()),
+        Some((30 * day, 120 * day))
+    );
+    for width in [240, 720] {
+        let mut state = SpaghettiChartState::default();
+        let default = render(&chart, &state, &mut renderer, &Theme::Dark, width);
+        let chart_w = width as f32 - super::super::PRICE_AXIS_WIDTH;
+        state.reset_view_with_px(
+            chart.reset_epoch,
+            chart.reset_px_per_ms(chart_w, &chart.loaded_series()),
+        );
+        assert_eq!(state.px_per_ms, f64::from(chart_w) / (90 * day) as f64);
+        let reset = render(&chart, &state, &mut renderer, &Theme::Dark, width);
+        assert!(default == reset);
+        state.cursor_position = Some(Point::new(chart_w * 0.5, 70.0));
+        let hover = render(&chart, &state, &mut renderer, &Theme::Dark, width);
+        assert_ne!(
+            time_axis_pixels(&default, width),
+            time_axis_pixels(&hover, width)
+        );
+    }
 }
 
 #[tokio::test]

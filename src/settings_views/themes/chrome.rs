@@ -306,7 +306,7 @@ impl TradingTerminal {
                 .into();
         };
 
-        let title = pane_title(kind);
+        let title = pane_title(self, kind);
         let padding = self.widget_padding_for_target(&target);
         let uses_override = self.widget_padding_overrides.contains_key(&target);
         let reset = if uses_override {

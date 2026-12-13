@@ -72,6 +72,18 @@ impl TradingTerminal {
             )
             .disabled_if(!can_add_pane, no_pane_reason),
             AlfredCommand::new(
+                AlfredCommandId::AddVolatilityChart,
+                "Volatility",
+                "Add realized volatility chart",
+                "Pane",
+                AlfredCommandKind::AddWidget,
+                Some(Message::BeginWidgetPlacement(
+                    AddWidgetKind::VolatilityChart,
+                )),
+                &["rv", "historical", "compare", "widget"],
+            )
+            .disabled_if(!can_add_pane, no_pane_reason),
+            AlfredCommand::new(
                 AlfredCommandId::AddTradeFeedPane,
                 "Trade Feed",
                 "Live trades for an asset",

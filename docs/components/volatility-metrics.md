@@ -1,4 +1,49 @@
-# Volatility Metrics Integration
+# Volatility
+
+## Volatility widget
+
+Open **Widgets → Charts → Volatility** or search for **Volatility** in Alfred.
+The chart starts with the active market and a 30-day rolling window. Use **+**
+to compare markets, or select a watchlist in the symbol editor. **7D**, **30D**
+and **90D** change the calculation window for every line. Pan and zoom to
+change the displayed dates. Hover to read each market on a particular UTC day.
+
+The vertical axis shows annualized realized volatility in percent. Each point
+uses the selected instrument's own daily closes. For example, selecting the
+BTC perpetual measures variation in the traded perpetual price. The widget
+does not consume options quotes or display an implied volatility index.
+
+For a window of `N` days the calculation follows the
+[Volmex daily realized volatility methodology](https://volmex.finance/papers/Volmex-Realized-Volatility-Indices.pdf).
+
+```text
+r[t] = ln(close[t]) - ln(close[t-1])
+RV[t] = 100 × sqrt(365 / N × sum(r[i]² for i = t-N+1 through t))
+```
+
+Each window needs `N + 1` consecutive completed UTC daily candles with
+positive closes and volume. Missing or invalid days break the line until a
+complete window is available. The 365-day convention is designed for
+continuous markets. Markets with scheduled closures can have gaps.
+
+### Implementation
+
+- `AddVolatilityChart` and `VolatilityWindowChanged` use the comparison
+  chart update route. Each widget owns a separate `SpaghettiChartId`.
+- `src/spaghetti/volatility.rs` computes percentage series after a daily
+  backfill or a window change. The comparison canvas draws these values
+  directly, without rebasing them to the first visible price.
+- The widget uses the selected chart history provider. The status tick
+  requests fresh history after UTC midnight. There is no live candle
+  subscription. The global timeframe selector leaves these charts alone.
+- `SpaghettiChartConfig.volatility_window` records `7d`, `30d` or `90d`.
+  Ordinary comparison and ratio charts omit the field. Layouts and detached
+  windows retain the selected symbols, window and style.
+
+## Proposed additional metrics
+
+The remaining sections describe potential extensions. Their short-term
+window metrics use a separate convention from the annualized widget.
 
 **Goal:** Add volatility context to Kerosene so a trader can compare moves across assets, size risk, and identify stretched or unusually active markets without leaving the app.
 

@@ -149,6 +149,10 @@ impl TradingTerminal {
             inst.canvas
                 .series
                 .retain(|series| !is_muted(&series.symbol));
+            if let Some(volatility) = &mut inst.canvas.volatility {
+                volatility.history.retain(|key, _| !is_muted(key));
+                inst.health.retain(|key, _| !is_muted(key));
+            }
             inst.editor_search_query.clear();
         }
 

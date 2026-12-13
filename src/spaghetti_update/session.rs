@@ -38,6 +38,9 @@ impl TradingTerminal {
         let hydromancer_api_key = self.hydromancer_api_key_for_task();
         let instance_epoch = self.spaghetti_instance_epoch;
         if let Some(inst) = self.spaghetti_charts.get_mut(&id) {
+            if inst.canvas.volatility.is_some() {
+                return Task::none();
+            }
             inst.canvas.active_session = session;
             Self::normalize_spaghetti_session(inst, now_ms);
             inst.canvas.reset_epoch = inst.canvas.reset_epoch.saturating_add(1);

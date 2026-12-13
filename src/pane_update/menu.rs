@@ -144,6 +144,7 @@ pub(super) fn add_widget_message(
         AddWidgetKind::CandlestickChart => Message::AddChart(workspace, pane),
         AddWidgetKind::ComparisonChart => Message::AddComparisonChart,
         AddWidgetKind::PairRatioChart => Message::AddPairRatioChart,
+        AddWidgetKind::VolatilityChart => Message::AddVolatilityChart,
         AddWidgetKind::SessionData => Message::AddSessionDataPane,
         AddWidgetKind::TradeFeed => Message::AddTradeFeedPane,
         AddWidgetKind::PositionsHistory => Message::AddPositionsHistoryPane,

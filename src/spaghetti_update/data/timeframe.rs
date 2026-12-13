@@ -14,6 +14,9 @@ impl TradingTerminal {
     ) -> Task<Message> {
         let mut cache_tasks = Vec::new();
         if let Some(inst) = self.spaghetti_charts.get(&id) {
+            if inst.canvas.volatility.is_some() {
+                return Task::none();
+            }
             let old_tf = Self::spaghetti_effective_timeframe_for(
                 inst.interval,
                 inst.canvas.active_session,

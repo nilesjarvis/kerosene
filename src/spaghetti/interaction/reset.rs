@@ -9,8 +9,12 @@ use std::collections::HashSet;
 // ---------------------------------------------------------------------------
 
 impl SpaghettiCanvas {
-    pub(super) fn reset_px_per_ms(&self, chart_w: f32, loaded: &[&Series]) -> f64 {
-        if self.pair_ratio_mode && self.active_session.is_none() {
+    pub(in crate::spaghetti) fn reset_px_per_ms(&self, chart_w: f32, loaded: &[&Series]) -> f64 {
+        if self.volatility.is_some() {
+            // Fit roughly three months of daily observations on first open.
+            (f64::from(chart_w) / (90.0 * super::super::volatility::DAY_MS as f64))
+                .clamp(MIN_PX_PER_MS, MAX_PX_PER_MS)
+        } else if self.pair_ratio_mode && self.active_session.is_none() {
             pair_ratio_reset_px_per_ms(chart_w, loaded).unwrap_or(DEFAULT_PX_PER_MS)
         } else {
             DEFAULT_PX_PER_MS

@@ -42,7 +42,7 @@ impl TradingTerminal {
         let placement_hover = self.widget_placement_hover;
 
         let pane_grid_widget = pane_grid(panes, |pane, kind, _is_maximized| {
-            let title = pane_title(kind);
+            let title = pane_title(self, kind);
 
             if self.workspace_dragging_pane(workspace) == Some(pane) {
                 let title_bar = pane_grid::TitleBar::new(

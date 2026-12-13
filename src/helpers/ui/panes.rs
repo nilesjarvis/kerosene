@@ -1,10 +1,11 @@
+use crate::app_state::TradingTerminal;
 use crate::pane_state::PaneKind;
 
 // ---------------------------------------------------------------------------
 // Pane Titles
 // ---------------------------------------------------------------------------
 
-pub fn pane_title(kind: &PaneKind) -> String {
+pub fn pane_title(terminal: &TradingTerminal, kind: &PaneKind) -> String {
     match kind {
         PaneKind::Chart(id) => {
             // Title will be set dynamically in view, but provide a default.
@@ -18,6 +19,14 @@ pub fn pane_title(kind: &PaneKind) -> String {
         PaneKind::BottomTabs { .. } => "Positions / History".to_string(),
         PaneKind::OrderEntry => "Order Entry".to_string(),
         PaneKind::AdvancedOrders => "Advanced Orders".to_string(),
+        PaneKind::SpaghettiChart(id)
+            if terminal
+                .spaghetti_charts
+                .get(id)
+                .is_some_and(|inst| inst.canvas.volatility.is_some()) =>
+        {
+            "Volatility".to_string()
+        }
         PaneKind::SpaghettiChart(_) => "Comparison Chart".to_string(),
         PaneKind::Settings => "Theme & Settings".to_string(),
         PaneKind::Calendar => "Economic Calendar".to_string(),

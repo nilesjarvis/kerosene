@@ -1,4 +1,4 @@
-use super::helpers::{anchored_max_scroll_offset, anchored_time_px_per_ms, global_time_range};
+use super::helpers::{anchored_max_scroll_offset, anchored_time_px_per_ms};
 use super::state::DragKind;
 use super::{PRICE_AXIS_WIDTH, SpaghettiCanvas, SpaghettiChartState, TIME_AXIS_HEIGHT};
 use crate::message::Message;
@@ -42,7 +42,7 @@ impl SpaghettiCanvas {
 
         let pair_latest_ratio = self.pair_latest_ratio_for(&loaded);
         let (effective_max, unanchored_max_scroll) =
-            if let Some((min, max)) = global_time_range(&loaded) {
+            if let Some((min, max)) = self.time_range(&loaded) {
                 let effective_max = if min == max { max + 3_600_000 } else { max };
                 (effective_max, (max - min) as f64)
             } else {

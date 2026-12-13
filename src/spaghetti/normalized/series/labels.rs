@@ -126,7 +126,11 @@ fn draw_series_label(frame: &mut canvas::Frame, ctx: &RenderContext<'_>, label: 
         &label.display,
         max_label_width - left_inset - SERIES_LABEL_PADDING_X,
     );
-    let performance = performance_label(label.pct);
+    let performance = if ctx.volatility {
+        format!("{:.2}%", label.pct)
+    } else {
+        performance_label(label.pct)
+    };
     let label_width =
         (series_text_width(&display, &performance) + left_inset + SERIES_LABEL_PADDING_X)
             .min(max_label_width);

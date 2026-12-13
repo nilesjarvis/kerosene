@@ -12,9 +12,27 @@ impl TradingTerminal {
     ) -> Element<'a, Message> {
         let chart_canvas = canvas(&inst.canvas).width(Fill).height(Fill);
 
-        if inst.canvas.series.is_empty() {
+        let empty_message = if inst.canvas.series.is_empty() {
+            Some("Click + to add symbols to compare".to_string())
+        } else if let Some(rv) = &inst.canvas.volatility
+            && !rv.history.values().any(|points| !points.is_empty())
+        {
+            Some(
+                if inst.health.values().any(|health| health.error.is_some()) {
+                    "Daily history unavailable · retrying".to_string()
+                } else if inst.canvas.series.iter().any(|s| !s.loaded) {
+                    "Loading daily history…".to_string()
+                } else {
+                    format!("Need {} consecutive daily closes", rv.window.days() + 1)
+                },
+            )
+        } else {
+            None
+        };
+
+        if let Some(message) = empty_message {
             let placeholder = container(
-                text("Click + to add symbols to compare")
+                text(message)
                     .size(14)
                     .color(theme.extended_palette().background.weak.text),
             )

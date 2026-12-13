@@ -14,6 +14,10 @@ impl TradingTerminal {
         self.add_spaghetti_chart(SpaghettiChartInstance::new_pair, "Pair Ratio")
     }
 
+    pub(super) fn add_volatility_chart(&mut self) -> Task<Message> {
+        self.add_spaghetti_chart(SpaghettiChartInstance::new_volatility, "Volatility")
+    }
+
     fn add_spaghetti_chart(
         &mut self,
         build_instance: impl FnOnce(u64) -> SpaghettiChartInstance,
@@ -43,6 +47,7 @@ impl TradingTerminal {
         instance
             .canvas
             .set_crosshair_scale(self.chart_crosshair_scale);
+        let volatility = instance.canvas.volatility.is_some();
         self.spaghetti_charts.insert(id, instance);
         if self
             .add_pane_next_to_focus(
@@ -54,6 +59,16 @@ impl TradingTerminal {
             .is_none()
         {
             self.spaghetti_charts.remove(&id);
+        } else if volatility
+            && !self.active_symbol.is_empty()
+            && !self.symbol_key_is_hidden(&self.active_symbol)
+        {
+            let symbol = self.active_symbol.clone();
+            let task = self.add_spaghetti_symbol(id, symbol);
+            if let Some(inst) = self.spaghetti_charts.get_mut(&id) {
+                inst.editor_open = inst.canvas.series.is_empty();
+            }
+            return task;
         }
         Task::none()
     }

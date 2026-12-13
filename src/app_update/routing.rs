@@ -526,6 +526,8 @@ pub(super) fn message_route(message: &Message) -> UpdateRoute {
 
         Message::AddComparisonChart
         | Message::AddPairRatioChart
+        | Message::AddVolatilityChart
+        | Message::VolatilityWindowChanged(..)
         | Message::SpaghettiReload(_)
         | Message::SpaghettiSwitchTimeframe(_, _)
         | Message::SpaghettiFetchRequested(_)

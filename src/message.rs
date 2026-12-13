@@ -759,6 +759,7 @@ pub(crate) enum Message {
     AddIncomePane,
     AddComparisonChart,
     AddPairRatioChart,
+    AddVolatilityChart,
     OpenConsoleWindow,
     ConsoleTick,
     ConsoleTogglePause,
@@ -1105,6 +1106,7 @@ pub(crate) enum Message {
         result: Result<Vec<Candle>, String>,
     },
     // Spaghetti chart
+    VolatilityWindowChanged(SpaghettiChartId, crate::spaghetti::VolatilityWindow),
     SpaghettiSwitchTimeframe(SpaghettiChartId, Timeframe),
     SpaghettiReload(SpaghettiChartId),
     SpaghettiFetchRequested(SpaghettiCandleFetch),

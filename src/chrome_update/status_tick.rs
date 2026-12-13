@@ -45,8 +45,12 @@ impl TradingTerminal {
             .flat_map(|(id, inst)| {
                 inst.health
                     .iter()
-                    .filter(|(_, health)| {
-                        health.error.is_some()
+                    .filter(move |(_, health)| {
+                        let next_day = inst.canvas.volatility.is_some()
+                            && health.verified_ms.is_some_and(|last| {
+                                crate::spaghetti::Volatility::refresh_due(last, now_ms)
+                            });
+                        (health.error.is_some() || next_day)
                             && health.next_retry_ms <= now_ms
                             && health.pending.is_none()
                     })

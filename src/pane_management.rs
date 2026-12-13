@@ -20,6 +20,7 @@ pub(crate) enum AddWidgetKind {
     CandlestickChart,
     ComparisonChart,
     PairRatioChart,
+    VolatilityChart,
     SessionData,
     TradeFeed,
     PositionsHistory,
@@ -50,6 +51,7 @@ impl AddWidgetKind {
             Self::CandlestickChart => "Candlestick Chart",
             Self::ComparisonChart => "Comparison Chart",
             Self::PairRatioChart => "Pair Ratio",
+            Self::VolatilityChart => "Volatility",
             Self::SessionData => "Session Data",
             Self::TradeFeed => "Trade Feed",
             Self::PositionsHistory => "Positions / History",
@@ -188,6 +190,7 @@ impl TradingTerminal {
                     AddWidgetKind::CandlestickChart
                     | AddWidgetKind::ComparisonChart
                     | AddWidgetKind::PairRatioChart
+                    | AddWidgetKind::VolatilityChart
                     | AddWidgetKind::SessionData
                     | AddWidgetKind::TradeFeed
                     | AddWidgetKind::XFeed

@@ -178,6 +178,11 @@ fn journal_spaghetti_and_wallet_tracker_routes_stay_on_feature_modules() {
     );
 
     assert_route(Message::AddComparisonChart, UpdateRoute::Spaghetti);
+    assert_route(Message::AddVolatilityChart, UpdateRoute::Spaghetti);
+    assert_route(
+        Message::VolatilityWindowChanged(2, crate::spaghetti::VolatilityWindow::Days7),
+        UpdateRoute::Spaghetti,
+    );
     assert_route(
         Message::SpaghettiWatchlistPresetSelected(7, 12),
         UpdateRoute::Spaghetti,

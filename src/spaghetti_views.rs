@@ -32,7 +32,9 @@ impl TradingTerminal {
     /// Title string for a detached spaghetti chart window.
     pub(crate) fn detached_spaghetti_window_title(&self, id: SpaghettiChartId) -> String {
         if let Some(inst) = self.spaghetti_charts.get(&id) {
-            let mode = if inst.pair_mode {
+            let mode = if inst.canvas.volatility.is_some() {
+                "Volatility"
+            } else if inst.pair_mode {
                 "Pair Ratio Chart"
             } else {
                 "Comparison Chart"

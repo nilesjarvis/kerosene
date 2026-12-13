@@ -11,7 +11,7 @@ mod series;
 // ---------------------------------------------------------------------------
 
 impl SpaghettiCanvas {
-    pub(super) fn draw_normalized(
+    pub(super) fn draw_percentages(
         &self,
         ctx: RenderContext<'_>,
         loaded_series: &[&Series],
@@ -22,6 +22,19 @@ impl SpaghettiCanvas {
         let series_data: Vec<(&Series, Vec<(f32, f64)>)> = loaded_series
             .iter()
             .filter_map(|s| {
+                if let Some(rv) = &self.volatility {
+                    let values = rv.history.get(&s.symbol)?;
+                    let start = values.partition_point(|(time, _)| (*time as f64) < ctx.left_ts);
+                    let end = values.partition_point(|(time, _)| (*time as f64) <= ctx.right_ts);
+                    if start >= end {
+                        return None;
+                    }
+                    let points = values[start..end]
+                        .iter()
+                        .map(|&(ts, pct)| (ts_to_x(ts), pct))
+                        .collect();
+                    return Some((*s, points));
+                }
                 let base_idx = find_candle_at(&s.candles, base_ts)?;
                 let base_price = s.candles[base_idx].close;
                 if base_price <= 0.0 {
@@ -57,8 +70,22 @@ impl SpaghettiCanvas {
                 (lo.min(p), hi.max(p))
             });
         let pad = (auto_hi - auto_lo).max(1.0) * PRICE_PADDING_PCT;
-        let auto_lo = auto_lo - pad;
-        let auto_hi = auto_hi + pad;
+        let auto_lo = if ctx.volatility {
+            (auto_lo - pad).max(0.0)
+        } else {
+            auto_lo - pad
+        };
+        let top_pad = if ctx.volatility {
+            // Leave room for the inline legend above the highest observation.
+            let rows = (series_data.len() as f64
+                / (f64::from(ctx.chart_w) / 96.0).floor().max(1.0))
+            .ceil();
+            let fraction = ((8.0 + rows * 14.0) / f64::from(ctx.chart_h)).min(0.4);
+            pad.max((auto_hi - auto_lo) * fraction / (1.0 - fraction))
+        } else {
+            pad
+        };
+        let auto_hi = auto_hi + top_pad;
 
         let (pct_lo, pct_hi) = if ctx.state.y_auto {
             (auto_lo, auto_hi)
@@ -78,7 +105,13 @@ impl SpaghettiCanvas {
             pct_hi,
             pct_range,
             !self.dotted_background,
-            |value| format!("{value:+.1}%"),
+            |value| {
+                if ctx.volatility {
+                    format!("{value:.1}%")
+                } else {
+                    format!("{value:+.1}%")
+                }
+            },
         );
         let zero_y = pct_to_y(0.0);
         if zero_y >= 0.0 && zero_y <= ctx.chart_h {
@@ -101,13 +134,17 @@ impl SpaghettiCanvas {
         if self.effective_show_labels() {
             series::draw_series_labels(&mut frame, &ctx, &series_data, &pct_to_y, self.color_mode);
         }
-        series::draw_legend(&mut frame, ctx.theme, self.color_mode, &series_data);
+        series::draw_legend(&mut frame, &ctx, self.color_mode, &series_data);
 
         let base_geo = frame.into_geometry();
         let overlay_geo = crosshair::draw_crosshair_overlay(&ctx, |y| {
             (pct_range > 0.0).then(|| {
                 let hover_pct = pct_hi - (y as f64 / ctx.chart_h as f64) * pct_range;
-                format!("{hover_pct:+.2}%")
+                if ctx.volatility {
+                    format!("{hover_pct:.2}%")
+                } else {
+                    format!("{hover_pct:+.2}%")
+                }
             })
         });
 

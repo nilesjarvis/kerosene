@@ -112,6 +112,13 @@ impl TradingTerminal {
             else {
                 return Task::none();
             };
+            // Do not save an in-progress daily close in the volatility history.
+            let result = result.map(|mut candles| {
+                if inst.canvas.volatility.is_some() {
+                    candles.retain(|c| c.close_time < request.end_ms);
+                }
+                candles
+            });
             match result {
                 Ok(candles) if !candles.is_empty() => {
                     // Provider history is authoritative; live arrivals after dispatch
@@ -125,7 +132,13 @@ impl TradingTerminal {
                         series.candles.drain(..series.candles.len() - 10_000);
                     }
                     series.loaded = !series.candles.is_empty();
-                    health.verified_ms = Some(Self::now_ms());
+                    if let Some(volatility) = &mut inst.canvas.volatility {
+                        volatility.update(series);
+                        // A request that crosses UTC midnight still covers the previous day.
+                        health.verified_ms = Some(request.end_ms);
+                    } else {
+                        health.verified_ms = Some(Self::now_ms());
+                    }
                     health.full_refresh_required = false;
                     health.error = None;
                     health.failures = 0;
@@ -222,12 +235,13 @@ impl TradingTerminal {
         let Some(inst) = self.spaghetti_charts.get(&context.chart_id) else {
             return false;
         };
-        Self::spaghetti_effective_timeframe_for(
-            inst.interval,
-            inst.canvas.active_session,
-            inst.session_granularity,
-            Self::now_ms(),
-        ) == context.timeframe
+        inst.canvas.volatility.is_none()
+            && Self::spaghetti_effective_timeframe_for(
+                inst.interval,
+                inst.canvas.active_session,
+                inst.session_granularity,
+                Self::now_ms(),
+            ) == context.timeframe
             && inst.canvas.active_session == context.session
             && inst.session_granularity == context.session_granularity
             && inst
@@ -286,6 +300,70 @@ mod tests {
             session: None,
             session_granularity: None,
         }
+    }
+
+    #[test]
+    fn volatility_only_uses_final_daily_closes_and_can_recompute_without_fetching() {
+        let (mut terminal, mut request) = setup();
+        let mut inst = SpaghettiChartInstance::new_volatility(7);
+        inst.canvas.series.push(Series {
+            symbol: "BTC".into(),
+            display: "BTC".into(),
+            candles: vec![],
+            color: iced::Color::BLACK,
+            loaded: false,
+        });
+        terminal.spaghetti_charts.insert(7, inst);
+        let day = Timeframe::D1.duration_ms();
+        request.timeframe = Timeframe::D1;
+        request.start_ms = day;
+        request.end_ms = day * 32 + 100;
+        let daily = (1..=32)
+            .map(|i| {
+                let price = if i == 32 { 500.0 } else { 100.0 };
+                Candle::test_ohlcv(i * day, (i + 1) * day - 1, [price; 4], 1.0)
+            })
+            .collect();
+        assert_eq!(terminal.start_spaghetti_fetch(request.clone()).units(), 1);
+        let _ = terminal.apply_spaghetti_candles_loaded(request, Ok(daily));
+        let chart = &terminal.spaghetti_charts[&7].canvas;
+        assert_eq!(chart.series[0].candles.len(), 31);
+        assert_eq!(
+            chart.volatility.as_ref().expect("RV").history["BTC"],
+            [(31 * day, 0.0)]
+        );
+
+        let change = Message::VolatilityWindowChanged(7, crate::spaghetti::VolatilityWindow::Days7);
+        assert_eq!(terminal.update_spaghetti(change).units(), 0);
+        let rv = terminal.spaghetti_charts[&7]
+            .canvas
+            .volatility
+            .as_ref()
+            .expect("RV");
+        assert_eq!(rv.history["BTC"].len(), 24);
+        assert_eq!(
+            terminal
+                .update_spaghetti(Message::SpaghettiSwitchTimeframe(7, Timeframe::M5))
+                .units(),
+            0
+        );
+        assert_eq!(terminal.spaghetti_charts[&7].interval, Timeframe::D1);
+
+        let detached = terminal.spaghetti_charts[&7].clone_for_detached_window(9);
+        assert_eq!(
+            detached.canvas.volatility.expect("detached RV").history["BTC"].len(),
+            24
+        );
+        let _ = terminal.reload_chart_backfills_for_source_change();
+        assert!(
+            terminal.spaghetti_charts[&7]
+                .canvas
+                .volatility
+                .as_ref()
+                .expect("RV")
+                .history
+                .is_empty()
+        );
     }
 
     #[test]

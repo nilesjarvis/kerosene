@@ -182,6 +182,7 @@ fn alfred_catalog_search_preserves_case_spacing_and_result_order() {
                 AlfredCommandId::AddCandlestickChart,
                 AlfredCommandId::AddComparisonChart,
                 AlfredCommandId::AddPairRatioChart,
+                AlfredCommandId::AddVolatilityChart,
             ],
         ),
         ("No_Such_Command", vec![]),

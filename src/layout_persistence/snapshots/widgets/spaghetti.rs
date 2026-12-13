@@ -41,6 +41,7 @@ impl TradingTerminal {
                 .map(|series| series.symbol.clone())
                 .collect(),
             timeframe: inst.interval.config_str().to_string(),
+            volatility_window: inst.canvas.volatility.as_ref().map(|rv| rv.window),
             pair_mode: inst.pair_mode,
             pair_candle_mode: inst.pair_candle_mode,
             color_mode: inst.canvas.color_mode,

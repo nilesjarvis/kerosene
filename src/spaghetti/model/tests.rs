@@ -11,6 +11,21 @@ fn test_series(symbol: &str, color: Color) -> Series {
 }
 
 #[test]
+fn volatility_lines_are_distinct_when_theme_accents_match() {
+    let terminal = crate::app_state::TradingTerminal::boot_from_config(Default::default()).0;
+    let theme = terminal.theme();
+    let mut chart = crate::spaghetti_state::SpaghettiChartInstance::new_volatility(1);
+    for symbol in ["BTC", "ETH", "HYPE"] {
+        chart.canvas.series.push(test_series(symbol, Color::BLACK));
+    }
+    chart.canvas.apply_style_colors(&theme);
+    let series = &chart.canvas.series;
+    assert_ne!(series[0].color, series[1].color);
+    assert_ne!(series[0].color, series[2].color);
+    assert_ne!(series[1].color, series[2].color);
+}
+
+#[test]
 fn single_color_mode_recolors_all_series() {
     let theme = Theme::Dark;
     let mut canvas = SpaghettiCanvas::new();

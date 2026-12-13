@@ -31,6 +31,7 @@ pub(crate) enum AlfredCommandId {
     AddCandlestickChart,
     AddComparisonChart,
     AddPairRatioChart,
+    AddVolatilityChart,
     AddSessionDataPane,
     AddTradeFeedPane,
     AddPositionsHistoryPane,

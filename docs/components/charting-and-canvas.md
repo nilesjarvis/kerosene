@@ -703,6 +703,8 @@ Spaghetti charts are comparison charts with their own state and canvas engine.
 They support:
 
 - normalized comparison mode
+- a dedicated [Volatility widget](volatility-metrics.md) with annualized
+  realized volatility from closed daily candles
 - pair-ratio mode
 - multiple selected symbols
 - optional linkage to a named watchlist preset in comparison mode
@@ -724,13 +726,15 @@ Key modules:
 - `spaghetti/axes.rs`
 - `spaghetti/crosshair.rs`
 - `spaghetti/normalized/`
+- `spaghetti/volatility.rs`
 - `spaghetti/ratio/`
 - `spaghetti_update/`
 - `spaghetti_views/`
 
-Both render modes receive the same frame context from `spaghetti.rs` and share
-grid lines, the value-axis border, relative-time labels, and session-start
-markers in `spaghetti/axes.rs`. They also use the same background-frame setup
+The render modes receive the same frame context from `spaghetti.rs` and share
+grid lines and the value-axis border in `spaghetti/axes.rs`. Volatility shows
+UTC dates, while comparison and ratio charts use relative time labels and
+support session markers. The charts also use the same background-frame setup
 and crosshair overlay, with each mode supplying its optional hover-value label.
 Each mode retains its value calculations and formatting; the zero-percent
 baseline and positive-range guard for hover labels belong to normalized rendering.

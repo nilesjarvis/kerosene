@@ -48,6 +48,26 @@ impl TradingTerminal {
                     ""
                 }
             });
+            let status = if status.is_empty()
+                && series.loaded
+                && let Some(rv) = &inst.canvas.volatility
+            {
+                match rv
+                    .history
+                    .get(&series.symbol)
+                    .and_then(|values| values.last())
+                {
+                    None => " · insufficient data",
+                    Some((day, _))
+                        if crate::spaghetti::Volatility::is_stale(*day, self.status_bar_now_ms) =>
+                    {
+                        " · stale"
+                    }
+                    _ => "",
+                }
+            } else {
+                status
+            };
             let remove_btn = button(
                 text(format!("{}{status} x", series.display))
                     .size(10)
@@ -134,12 +154,21 @@ impl TradingTerminal {
                         ..Default::default()
                     }
                 }),
-            text("Open comparison chart in new window")
-                .size(10)
-                .font(crate::app_fonts::monospace_font()),
+            text(if inst.canvas.volatility.is_some() {
+                "Open volatility chart in new window"
+            } else {
+                "Open comparison chart in new window"
+            })
+            .size(10)
+            .font(crate::app_fonts::monospace_font()),
             tooltip::Position::Bottom,
         );
 
-        toolbar.push(detach_btn).into()
+        let toolbar = toolbar.push(detach_btn);
+        if inst.canvas.volatility.is_some() {
+            toolbar.wrap().vertical_spacing(3).into()
+        } else {
+            toolbar.into()
+        }
     }
 }

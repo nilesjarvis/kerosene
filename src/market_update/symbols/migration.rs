@@ -83,6 +83,10 @@ impl TradingTerminal {
                 continue;
             }
 
+            if let Some(volatility) = &mut instance.canvas.volatility {
+                volatility.history.clear();
+                instance.health.clear();
+            }
             let mut seen = std::collections::HashSet::new();
             instance
                 .canvas

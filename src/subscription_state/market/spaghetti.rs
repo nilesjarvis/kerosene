@@ -26,6 +26,10 @@ impl TradingTerminal {
         });
         let source_context = self.market_data_source_context();
         for inst in self.spaghetti_charts.values() {
+            // Volatility uses completed daily bars only. Refresh after the UTC rollover.
+            if inst.canvas.volatility.is_some() {
+                continue;
+            }
             let (ws_tf, _) = Self::spaghetti_fetch_plan(
                 inst.interval,
                 inst.canvas.active_session,

@@ -149,6 +149,11 @@ impl SpaghettiChartInstance {
             .anchor_granularity
             .as_deref()
             .and_then(Timeframe::from_config_str_opt);
+        if let Some(window) = config.volatility_window
+            && !inst.pair_mode
+        {
+            inst.enable_volatility(window);
+        }
         inst.editor_open = false;
         inst
     }
@@ -170,6 +175,20 @@ impl SpaghettiChartInstance {
         }
     }
 
+    pub(crate) fn new_volatility(id: SpaghettiChartId) -> Self {
+        let mut inst = Self::new_empty(id);
+        inst.enable_volatility(spaghetti::VolatilityWindow::Days30);
+        inst
+    }
+
+    fn enable_volatility(&mut self, window: spaghetti::VolatilityWindow) {
+        self.interval = Timeframe::D1;
+        self.session_granularity = None;
+        self.canvas.active_session = None;
+        self.canvas.volatility = Some(spaghetti::Volatility::new(window));
+        self.canvas.reset_epoch = 1;
+    }
+
     pub(crate) fn new_pair(id: SpaghettiChartId) -> Self {
         let mut inst = Self::new_empty(id);
         inst.pair_mode = true;
@@ -186,6 +205,7 @@ impl SpaghettiChartInstance {
         // The canvas cache is not Clone; create a fresh one.
         let mut canvas = spaghetti::SpaghettiCanvas::new();
         canvas.series = self.canvas.series.clone();
+        canvas.volatility = self.canvas.volatility.clone();
         canvas.color_mode = self.canvas.color_mode;
         canvas.show_labels = self.canvas.show_labels;
         canvas.pair_ratio_mode = self.canvas.pair_ratio_mode;

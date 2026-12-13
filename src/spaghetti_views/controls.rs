@@ -10,7 +10,7 @@ use components::{
     spaghetti_controls_pick_list_style, spaghetti_controls_separator,
     spaghetti_controls_status_label, spaghetti_controls_strip, style_button,
 };
-use iced::widget::{pick_list, row};
+use iced::widget::{container, pick_list, row, text, tooltip};
 use iced::{Element, Length};
 
 impl TradingTerminal {
@@ -19,6 +19,35 @@ impl TradingTerminal {
         id: SpaghettiChartId,
         inst: &SpaghettiChartInstance,
     ) -> Element<'static, Message> {
+        if let Some(rv) = &inst.canvas.volatility {
+            let mut controls = row![tooltip(
+                container(text("Annualized RV").size(11)).padding([3, 8]),
+                text("Realized volatility from completed daily closes · 365 days per year")
+                    .size(11),
+                tooltip::Position::Bottom
+            )]
+            .spacing(0)
+            .align_y(iced::Alignment::Center);
+            for window in spaghetti::VolatilityWindow::ALL {
+                controls =
+                    controls
+                        .push(spaghetti_controls_separator())
+                        .push(spaghetti_controls_button(
+                            window.label(),
+                            window == rv.window,
+                            Message::VolatilityWindowChanged(id, window),
+                        ));
+            }
+            return spaghetti_controls_strip(
+                controls
+                    .push(spaghetti_controls_separator())
+                    .push(reload_button(id))
+                    .push(spaghetti_controls_separator())
+                    .push(reset_view_button(id))
+                    .push(spaghetti_controls_separator())
+                    .push(style_button(id, inst.style_menu_open)),
+            );
+        }
         let active_tf = inst.interval;
         let session_locked = inst.canvas.active_session.is_some();
         let mut tf_row = if session_locked {

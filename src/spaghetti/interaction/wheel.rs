@@ -73,7 +73,13 @@ impl SpaghettiCanvas {
             1.0 / zoom_speed
         };
         let old_px = state.px_per_ms;
-        let new_px = zoomed_px_per_ms(old_px, factor);
+        let mut new_px = zoomed_px_per_ms(old_px, factor);
+        if self.volatility.is_some() {
+            // Keep at least a week in view, even on a narrow chart.
+            let limit =
+                f64::from(ctx.chart_w.max(1.0)) / (7.0 * super::super::volatility::DAY_MS as f64);
+            new_px = new_px.min(limit);
+        }
         let new_offset = if self.active_session.is_some() && self.base_timestamp.is_some() {
             let old_time_px =
                 self.horizontal_time_px_per_ms(ctx.chart_w, old_px, ctx.effective_max);

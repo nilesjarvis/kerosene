@@ -16,6 +16,19 @@ impl TradingTerminal {
         match message {
             Message::AddComparisonChart => self.add_comparison_chart(),
             Message::AddPairRatioChart => self.add_pair_ratio_chart(),
+            Message::AddVolatilityChart => self.add_volatility_chart(),
+            Message::VolatilityWindowChanged(id, window) => {
+                if let Some(inst) = self.spaghetti_charts.get_mut(&id)
+                    && let Some(volatility) = &mut inst.canvas.volatility
+                    && volatility.window != window
+                {
+                    volatility.set_window(window, &inst.canvas.series);
+                    inst.canvas.reset_epoch = inst.canvas.reset_epoch.saturating_add(1);
+                    inst.canvas.cache.clear();
+                    self.persist_config();
+                }
+                Task::none()
+            }
             Message::SpaghettiReload(id) => self.reload_spaghetti_chart(id),
             Message::SpaghettiSwitchTimeframe(id, tf) => self.switch_spaghetti_timeframe(id, tf),
             Message::SpaghettiFetchRequested(request) => self.start_spaghetti_fetch(request),
@@ -76,6 +89,45 @@ mod tests {
     use crate::spaghetti_state::{SpaghettiChartInstance, SpaghettiWsCandleContext};
     use crate::timeframe::Timeframe;
     use iced::{Color, widget::pane_grid};
+
+    #[test]
+    fn volatility_widget_opens_with_active_symbol_and_restores_its_own_window() {
+        let mut terminal =
+            TradingTerminal::boot_from_config(crate::config::KeroseneConfig::default()).0;
+        terminal.active_symbol = "BTC".into();
+        let id = terminal.next_spaghetti_id;
+        let prior = terminal.common_chart_timeframe();
+        assert_eq!(terminal.update(Message::AddVolatilityChart).units(), 1);
+        assert!(terminal.spaghetti_is_docked(id));
+        let chart = &terminal.spaghetti_charts[&id];
+        assert!(!chart.editor_open);
+        assert_eq!(chart.canvas.series[0].symbol, "BTC");
+        assert_eq!(
+            chart.canvas.volatility.as_ref().expect("volatility").window,
+            crate::spaghetti::VolatilityWindow::Days30
+        );
+        assert_eq!(terminal.common_chart_timeframe(), prior);
+        let window = crate::spaghetti::VolatilityWindow::Days90;
+        let _ = terminal.update(Message::VolatilityWindowChanged(id, window));
+        let layout = terminal.saved_layout_snapshot("RV".into());
+        let _ = terminal.apply_layout(layout);
+        let restored = &terminal.spaghetti_charts[&id];
+        assert_eq!(
+            restored
+                .canvas
+                .volatility
+                .as_ref()
+                .expect("restored RV")
+                .window,
+            window
+        );
+        assert_eq!(restored.canvas.series[0].symbol, "BTC");
+        assert_eq!(restored.interval, Timeframe::D1);
+        assert_eq!(
+            crate::helpers::pane_title(&terminal, &PaneKind::SpaghettiChart(id)),
+            "Volatility"
+        );
+    }
 
     #[test]
     fn weekend_expiry_reloads_only_the_affected_chart_once() {

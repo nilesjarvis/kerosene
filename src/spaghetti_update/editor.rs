@@ -154,6 +154,9 @@ impl TradingTerminal {
 
         if let Some(inst) = self.spaghetti_charts.get_mut(&id) {
             inst.canvas.series.retain(|s| s.symbol != symbol);
+            if let Some(volatility) = &mut inst.canvas.volatility {
+                volatility.history.remove(&symbol);
+            }
             inst.health.remove(&symbol);
             Self::refresh_spaghetti_session_anchor(inst);
             inst.canvas.cache.clear();

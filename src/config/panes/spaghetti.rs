@@ -1,4 +1,4 @@
-use crate::spaghetti::ComparisonColorMode;
+use crate::spaghetti::{ComparisonColorMode, VolatilityWindow};
 use serde::{Deserialize, Serialize};
 
 use super::default_detached_chart_window_height;
@@ -40,6 +40,9 @@ pub struct SpaghettiChartConfig {
     /// Chart timeframe.
     #[serde(default = "default_timeframe")]
     pub timeframe: String,
+    /// Present only for the dedicated realized volatility widget.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub volatility_window: Option<VolatilityWindow>,
     /// Whether this chart is pair-ratio mode.
     #[serde(default)]
     pub pair_mode: bool,
@@ -68,6 +71,7 @@ impl SpaghettiChartConfig {
             symbols: Vec::new(),
             watchlist_preset_id: None,
             timeframe: default_timeframe(),
+            volatility_window: None,
             pair_mode: false,
             pair_candle_mode: false,
             color_mode: ComparisonColorMode::default(),

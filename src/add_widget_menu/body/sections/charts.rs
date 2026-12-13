@@ -39,6 +39,15 @@ pub(in crate::add_widget_menu::body) fn add_chart_section(
             theme,
         ))
         .push(menu_item(
+            "Volatility",
+            "Pane",
+            Some(Message::BeginWidgetPlacement(
+                AddWidgetKind::VolatilityChart,
+            )),
+            context.can_add_pane,
+            theme,
+        ))
+        .push(menu_item(
             "Session Data",
             "Pane",
             Some(Message::BeginWidgetPlacement(AddWidgetKind::SessionData)),

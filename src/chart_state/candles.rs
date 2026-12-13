@@ -414,6 +414,9 @@ impl TradingTerminal {
 
         for instance in self.spaghetti_charts.values_mut() {
             instance.health.clear();
+            if let Some(volatility) = &mut instance.canvas.volatility {
+                volatility.history.clear();
+            }
             for series in &mut instance.canvas.series {
                 series.candles.clear();
                 series.loaded = false;

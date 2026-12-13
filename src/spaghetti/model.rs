@@ -56,6 +56,7 @@ pub struct Series {
 /// The comparison chart canvas state.
 pub struct SpaghettiCanvas {
     pub series: Vec<Series>,
+    pub(crate) volatility: Option<super::Volatility>,
     pub cache: canvas::Cache,
     /// Render all comparison series with one theme color or each with its assigned color.
     pub color_mode: ComparisonColorMode,
@@ -94,6 +95,7 @@ impl SpaghettiCanvas {
     pub fn new() -> Self {
         Self {
             series: Vec::new(),
+            volatility: None,
             cache: canvas::Cache::new(),
             color_mode: ComparisonColorMode::default(),
             show_labels: false,
@@ -134,7 +136,11 @@ impl SpaghettiCanvas {
     pub fn apply_style_colors(&mut self, theme: &Theme) {
         match self.color_mode {
             ComparisonColorMode::Multi => {
-                let colors = series_colors(theme);
+                let colors = if self.volatility.is_some() {
+                    super::volatility::line_colors(theme)
+                } else {
+                    series_colors(theme)
+                };
                 for (idx, series) in self.series.iter_mut().enumerate() {
                     series.color = colors[idx % colors.len()];
                 }

@@ -1,5 +1,4 @@
 use super::RenderContext;
-use super::helpers::format_relative_time;
 use iced::alignment;
 use iced::widget::canvas;
 use iced::{Color, Point};
@@ -16,7 +15,11 @@ pub(super) fn draw_value_grid(
     show_grid: bool,
     format_value: impl Fn(f64) -> String,
 ) {
-    let grid_steps = 6usize;
+    let grid_steps = if ctx.volatility {
+        (ctx.chart_h / 32.0).clamp(1.0, 6.0) as usize
+    } else {
+        6
+    };
     for i in 0..=grid_steps {
         let frac = i as f32 / grid_steps as f32;
         let y = frac * ctx.chart_h;
@@ -33,6 +36,18 @@ pub(super) fn draw_value_grid(
             );
         }
         let value = value_hi - (frac as f64) * value_range;
+        let y = if ctx.volatility {
+            let y = y.clamp(6.0, (ctx.chart_h - 6.0).max(6.0));
+            if ctx
+                .cursor_in_plot()
+                .is_some_and(|pos| (pos.y - y).abs() < 13.0)
+            {
+                continue;
+            }
+            y
+        } else {
+            y
+        };
         frame.fill_text(canvas::Text {
             content: format_value(value),
             position: Point::new(ctx.chart_w + 4.0, y),
@@ -66,15 +81,24 @@ pub(super) fn draw_value_axis_border(frame: &mut canvas::Frame, ctx: &RenderCont
 }
 
 pub(super) fn draw_time_axis(frame: &mut canvas::Frame, ctx: &RenderContext<'_>) {
-    let label_count = 7usize;
-    let now_ms = ctx.effective_max as f64;
+    let label_count = if ctx.volatility {
+        (ctx.chart_w / 65.0).clamp(2.0, 7.0) as usize + 1
+    } else {
+        7
+    };
     for i in 0..label_count {
         let frac = i as f64 / (label_count - 1).max(1) as f64;
         let ts = ctx.left_ts + frac * ctx.visible_ms;
         let x = (frac * ctx.chart_w as f64) as f32;
+        if ctx.volatility
+            && ctx
+                .cursor_in_plot()
+                .is_some_and(|pos| (pos.x.max(24.0) - x).abs() < 48.0)
+        {
+            continue;
+        }
         if x > 10.0 && x < ctx.chart_w - 10.0 {
-            let delta_from_now = now_ms - ts;
-            let label = format_relative_time(delta_from_now);
+            let label = ctx.time_label(ts);
             frame.fill_text(canvas::Text {
                 content: label,
                 position: Point::new(x, ctx.chart_h + 4.0),
