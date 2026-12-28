@@ -1,18 +1,14 @@
 use crate::app_state::TradingTerminal;
 use crate::message::Message;
 use crate::settings_state::SettingsTab;
-use iced::widget::{Column, button, column, row, rule, text};
+use iced::widget::{Column, button, column, row, rule, scrollable, text};
 use iced::{Element, Fill, Theme};
 
 impl TradingTerminal {
     pub(super) fn view_settings_sidebar(&self) -> Column<'_, Message> {
         let current_theme = self.theme();
 
-        column![
-            text("Settings")
-                .size(18)
-                .color(current_theme.palette().text),
-            rule::horizontal(1),
+        let tabs = column![
             settings_tab_button(
                 self.settings_active_tab,
                 SettingsTab::Themes,
@@ -51,8 +47,21 @@ impl TradingTerminal {
                 "^K"
             ),
         ]
+        .spacing(8);
+
+        column![
+            text("Settings")
+                .size(18)
+                .color(current_theme.palette().text),
+            rule::horizontal(1),
+            scrollable(tabs).height(Fill),
+            text(concat!("Kerosene v", env!("CARGO_PKG_VERSION")))
+                .size(11)
+                .color(current_theme.extended_palette().background.weak.text),
+        ]
         .spacing(8)
         .width(iced::Length::Fixed(180.0))
+        .height(Fill)
     }
 }
 
