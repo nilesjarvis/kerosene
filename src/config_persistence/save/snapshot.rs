@@ -152,6 +152,7 @@ impl TradingTerminal {
             assistant_provider: self.assistant_provider,
             sound_enabled: layout_snapshot.sound_enabled,
             desktop_notifications: layout_snapshot.desktop_notifications,
+            market_session_alerts_enabled: self.market_session_alerts.enabled,
             toast_position: self.toast_position,
             toast_animations_enabled: self.toast_animations_enabled,
             income_alerts_enabled: layout_snapshot.income_alerts_enabled,

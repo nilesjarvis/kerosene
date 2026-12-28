@@ -84,6 +84,7 @@ impl TradingTerminal {
             );
         }
 
+        let now_ms = Self::now_ms();
         let mut state = Self {
             saved_layouts: cfg.saved_layouts.clone(),
             active_layout_name: cfg.active_layout_name.clone(),
@@ -417,6 +418,10 @@ impl TradingTerminal {
             toast_animations_enabled: cfg.toast_animations_enabled,
             sound_enabled: cfg.sound_enabled,
             desktop_notifications: cfg.desktop_notifications,
+            market_session_alerts: crate::market_sessions::MarketSessionAlerts::new(
+                cfg.market_session_alerts_enabled,
+                now_ms,
+            ),
             income_alerts_enabled: cfg.income_alerts_enabled,
             last_income_alert_time: None,
             liquidation_alerts_enabled: cfg.liquidation_alerts_enabled,
@@ -488,7 +493,7 @@ impl TradingTerminal {
             },
             spinner_phase: 0.0,
             onboarding_phase: 0.0,
-            status_bar_now_ms: Self::now_ms(),
+            status_bar_now_ms: now_ms,
             status_bar_now: Instant::now(),
             candle_data_cache: HashMap::new(),
             candle_data_cache_order: VecDeque::new(),

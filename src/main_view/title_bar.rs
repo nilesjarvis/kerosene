@@ -21,8 +21,9 @@ use iced::{Fill, Length};
 #[cfg(target_os = "linux")]
 use icons::{CLOSE_ICON_SVG, MAXIMIZE_ICON_SVG, MINIMIZE_ICON_SVG};
 use icons::{
-    NOTIFICATIONS_OFF_ICON_SVG, NOTIFICATIONS_ON_ICON_SVG, PNL_HIDDEN_ICON_SVG,
-    PNL_VISIBLE_ICON_SVG, SOUND_OFF_ICON_SVG, SOUND_ON_ICON_SVG,
+    MARKET_ALERTS_OFF_ICON_SVG, MARKET_ALERTS_ON_ICON_SVG, NOTIFICATIONS_OFF_ICON_SVG,
+    NOTIFICATIONS_ON_ICON_SVG, PNL_HIDDEN_ICON_SVG, PNL_VISIBLE_ICON_SVG, SOUND_OFF_ICON_SVG,
+    SOUND_ON_ICON_SVG,
 };
 
 // ---------------------------------------------------------------------------
@@ -32,7 +33,7 @@ use icons::{
 const TITLE_BAR_HEIGHT: f32 = 34.0;
 pub(crate) const TIME_ZONE_PICKER_WIDTH: f32 = 108.0;
 pub(crate) const STATUS_TOGGLES_WIDTH: f32 =
-    TIME_ZONE_PICKER_WIDTH + 3.0 * controls::CHROME_TOGGLE_BUTTON_WIDTH;
+    TIME_ZONE_PICKER_WIDTH + 4.0 * controls::CHROME_TOGGLE_BUTTON_WIDTH;
 #[cfg(target_os = "macos")]
 const MACOS_TRAFFIC_LIGHT_SPACER: f32 = 72.0;
 
@@ -215,6 +216,20 @@ impl TradingTerminal {
                 },
                 self.hide_pnl,
                 Message::ToggleHidePnl,
+            ),
+            chrome_toggle_button(
+                if self.market_session_alerts.enabled {
+                    MARKET_ALERTS_ON_ICON_SVG
+                } else {
+                    MARKET_ALERTS_OFF_ICON_SVG
+                },
+                if self.market_session_alerts.enabled {
+                    "Disable market alerts\n5 and 1 min before open and close\nIndependent sound and desktop notifications"
+                } else {
+                    "Enable market alerts\n5 and 1 min before open and close\nIndependent sound and desktop notifications"
+                },
+                self.market_session_alerts.enabled,
+                Message::ToggleMarketSessionAlerts,
             ),
             chrome_toggle_button(
                 if self.sound_enabled {

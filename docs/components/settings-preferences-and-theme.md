@@ -322,6 +322,22 @@ directory and referenced safely.
 Desktop notifications use `notify-rust` and are controlled by notification
 toggles. Notification text should not include secrets.
 
+### Market alerts
+
+Select the alarm clock in the upper-right corner of the main window to turn
+market alerts on or off. While Kerosene is running, it requests a desktop
+notification and plays a double chime **5 minutes and 1 minute** before each
+London, Tokyo, and New York market open and close. The alarm clock controls
+both channels independently of the adjacent sound and notification switches.
+The operating system can still silence or block notifications.
+
+`ToggleMarketSessionAlerts` goes through the chrome update handler. The existing
+one-second `StatusBarTick` checks each new minute against the status bar's
+exchange calendars, including holidays, daylight saving changes and early
+closes. Tokyo's lunch break is part of the same session. Reminders show the
+exchange's local time and skip unavailable dates. Starting the app or waking
+the machine after a reminder has passed does not replay old alerts.
+
 ## Risk Preferences
 
 Risk settings include:

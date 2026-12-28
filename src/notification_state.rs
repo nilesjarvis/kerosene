@@ -19,6 +19,12 @@ pub(crate) const TOAST_ANIMATION: std::time::Duration = std::time::Duration::fro
 #[cfg(target_os = "macos")]
 const MACOS_DEV_NOTIFICATION_BUNDLE_ID: &str = "com.apple.Terminal";
 
+/// The market clock has its own opt-in for both channels, independent of trade alerts.
+pub(crate) fn notify_market_session(message: String) {
+    sound::play(SoundKind::MarketSession);
+    show_desktop_notification("Kerosene: Market hours", message);
+}
+
 fn show_desktop_notification(summary: impl Into<String>, message: String) {
     let summary = summary.into();
     std::thread::spawn(move || {

@@ -1256,6 +1256,7 @@ pub(crate) enum Message {
     ToggleSound,
     #[cfg_attr(target_os = "windows", allow(dead_code))]
     ToggleDesktopNotifications,
+    ToggleMarketSessionAlerts,
     ToggleOptimisticAccountUpdates(bool),
     PlaceOrder {
         is_buy: bool,

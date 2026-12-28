@@ -6,6 +6,26 @@ use super::{
 use std::collections::HashMap;
 
 #[test]
+fn market_session_alerts_round_trip_and_default_off() {
+    let config = KeroseneConfig {
+        market_session_alerts_enabled: true,
+        ..KeroseneConfig::default()
+    };
+    let json = json_string(&config, "config should serialize");
+    let decoded: KeroseneConfig = value_from_str(&json, "config should deserialize");
+    assert!(decoded.market_session_alerts_enabled);
+
+    let mut legacy = default_config_value();
+    remove_field(
+        &mut legacy,
+        "market_session_alerts_enabled",
+        "config should serialize to object",
+    );
+    let decoded: KeroseneConfig = value_from_json(legacy, "legacy config should deserialize");
+    assert!(!decoded.market_session_alerts_enabled);
+}
+
+#[test]
 fn hide_pnl_round_trips_and_legacy_defaults_visible() {
     let config = KeroseneConfig {
         hide_pnl: true,

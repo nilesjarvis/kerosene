@@ -99,6 +99,7 @@ async fn title_bar_preserves_window_and_status_actions() {
                     terminal.hide_pnl = enabled;
                     terminal.sound_enabled = enabled;
                     terminal.desktop_notifications = enabled;
+                    terminal.market_session_alerts.enabled = enabled;
                     let mut scene = Scene::render(
                         terminal.view_window_title_bar(window_id, toggles),
                         &mut renderer,
@@ -123,7 +124,8 @@ async fn title_bar_preserves_window_and_status_actions() {
                         for (offset, expected) in [
                             (143.0, Message::ToggleDesktopNotifications),
                             (177.0, Message::ToggleSound),
-                            (211.0, Message::ToggleHidePnl),
+                            (211.0, Message::ToggleMarketSessionAlerts),
+                            (245.0, Message::ToggleHidePnl),
                         ] {
                             let messages = scene.click(&renderer, Point::new(width - offset, 17.0));
                             assert_eq!(messages.len(), 1);
@@ -165,6 +167,7 @@ async fn native_chrome_keeps_status_actions_in_every_account_summary_state() {
                         terminal.hide_pnl = enabled;
                         terminal.sound_enabled = enabled;
                         terminal.desktop_notifications = enabled;
+                        terminal.market_session_alerts.enabled = enabled;
                         let height = terminal.account_summary_bar_height();
                         let mut scene = Scene::render(
                             terminal.view_account_summary_bar(),
@@ -178,7 +181,8 @@ async fn native_chrome_keeps_status_actions_in_every_account_summary_state() {
                         for (offset, expected) in [
                             (29.0, Message::ToggleDesktopNotifications),
                             (63.0, Message::ToggleSound),
-                            (97.0, Message::ToggleHidePnl),
+                            (97.0, Message::ToggleMarketSessionAlerts),
+                            (131.0, Message::ToggleHidePnl),
                         ] {
                             // Wrapped summaries move the whole action row down.
                             let messages = (0..height as u32)
@@ -191,6 +195,7 @@ async fn native_chrome_keeps_status_actions_in_every_account_summary_state() {
                                         matches!(
                                             message,
                                             Message::ToggleDesktopNotifications
+                                                | Message::ToggleMarketSessionAlerts
                                                 | Message::ToggleSound
                                                 | Message::ToggleHidePnl
                                         )

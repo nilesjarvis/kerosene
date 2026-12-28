@@ -3,6 +3,19 @@ use super::synthesis::generate_samples;
 use super::*;
 
 #[test]
+fn market_session_chime_has_two_audible_pulses_and_a_system_fallback() {
+    let spec = sound_spec(SoundKind::MarketSession);
+    assert_eq!(spec.tones.len(), 2);
+    assert!(spec.gap_ms > 0);
+    assert!(spec.fallback_event.is_some());
+    assert!(
+        generate_samples(&spec)
+            .iter()
+            .any(|sample| sample.abs() > 0.0)
+    );
+}
+
+#[test]
 fn hud_ui_sounds_map_to_distinct_silent_fallback_kinds() {
     let sounds = [
         HudUiSound::ModeLimit,

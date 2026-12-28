@@ -1,3 +1,18 @@
+pub(super) const MARKET_ALERTS_ON_ICON_SVG: &[u8] = br#"
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none"
+     stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+  <circle cx="12" cy="13" r="8"/>
+  <path d="M12 9v4l3 2M2 6l4-4M18 2l4 4M6 19l-2 2M18 19l2 2"/>
+</svg>
+"#;
+
+pub(super) const MARKET_ALERTS_OFF_ICON_SVG: &[u8] = br#"
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none"
+     stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M9 5.6A8 8 0 0 1 19.4 16M17 19.2A8 8 0 0 1 5.8 8M2 6l2-2M18 2l4 4M6 19l-2 2M2 2l20 20"/>
+</svg>
+"#;
+
 pub(super) const SOUND_ON_ICON_SVG: &[u8] = br#"
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none"
      stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">

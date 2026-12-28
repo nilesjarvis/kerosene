@@ -10,6 +10,9 @@ impl TradingTerminal {
         let now_ms = Self::now_ms();
 
         self.sync_status_tick_clocks(now, now_ms);
+        for reminder in self.market_session_alerts.take_due(now_ms) {
+            crate::notification_state::notify_market_session(reminder);
+        }
         self.sync_status_tick_models(now, now_ms);
 
         let mut tasks = vec![

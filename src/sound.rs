@@ -27,6 +27,7 @@ pub enum SoundKind {
     Fill,
     Error,
     Interest,
+    MarketSession,
     HudOrder,
     HudModeLimit,
     HudModeMarket,

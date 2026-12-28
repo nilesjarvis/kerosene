@@ -379,6 +379,9 @@ pub struct KeroseneConfig {
     /// Desktop notifications enabled.
     #[serde(default)]
     pub desktop_notifications: bool,
+    /// Independent desktop and sound reminders for exchange opens and closes.
+    #[serde(default)]
+    pub market_session_alerts_enabled: bool,
     /// Screen corner where in-app toast notifications stack.
     #[serde(default)]
     pub toast_position: ToastPosition,

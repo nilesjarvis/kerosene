@@ -149,6 +149,10 @@ impl TradingTerminal {
                 self.desktop_notifications = !self.desktop_notifications;
                 self.persist_config();
             }
+            Message::ToggleMarketSessionAlerts => {
+                self.market_session_alerts.enabled = !self.market_session_alerts.enabled;
+                self.persist_config();
+            }
             Message::ToggleHidePnl => {
                 self.position_close_preview.clear();
                 self.hide_pnl = !self.hide_pnl;

@@ -29,6 +29,25 @@ fn future_pane_layout() -> PaneLayoutConfig {
 }
 
 #[test]
+fn market_session_alerts_persist_independently_of_general_notifications() {
+    use crate::message::Message;
+
+    let (mut terminal, _) = TradingTerminal::boot_from_config(KeroseneConfig::default());
+    assert!(!terminal.market_session_alerts.enabled);
+    let _ = terminal.update(Message::ToggleMarketSessionAlerts);
+    assert!(terminal.config_save_due_at.is_some());
+    let (mut restored, _) = TradingTerminal::boot_from_config(terminal.config_snapshot());
+    assert!(restored.market_session_alerts.enabled);
+    assert!(!restored.sound_enabled && !restored.desktop_notifications);
+    let _ = restored.update(Message::ToggleSound);
+    let _ = restored.update(Message::ToggleDesktopNotifications);
+    assert!(restored.market_session_alerts.enabled);
+    let _ = restored.update(Message::ToggleMarketSessionAlerts);
+    assert!(!restored.config_snapshot().market_session_alerts_enabled);
+    assert!(restored.sound_enabled && restored.desktop_notifications);
+}
+
+#[test]
 fn timezone_change_reaches_existing_new_and_restored_chart_surfaces() {
     use crate::app_time::DisplayTimeZone;
     use crate::chart::CandlestickChart;

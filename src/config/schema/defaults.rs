@@ -387,6 +387,7 @@ impl Default for KeroseneConfig {
             assistant_provider: Default::default(),
             sound_enabled: false,
             desktop_notifications: false,
+            market_session_alerts_enabled: false,
             toast_position: Default::default(),
             toast_animations_enabled: true,
             income_alerts_enabled: false,

@@ -53,6 +53,7 @@ fn chrome_layout_calendar_and_portfolio_routes_cover_shared_shell_messages() {
         UpdateRoute::Preferences,
     );
     assert_route(Message::ToggleHidePnl, UpdateRoute::Chrome);
+    assert_route(Message::ToggleMarketSessionAlerts, UpdateRoute::Chrome);
     assert_route(
         Message::SetTradeHistoryAggregation(true),
         UpdateRoute::Chrome,

@@ -64,6 +64,11 @@ Related storage:
 
 It should not store raw active secret values.
 
+`market_session_alerts_enabled` is an app-wide preference that defaults to
+off for new and existing configurations. It survives layout changes and
+controls both the market chime and desktop notification. The last minute
+checked by the status clock is kept in memory only.
+
 `builder_code` persists the optional global builder address, enable flag and
 integer fee in tenths of a basis point. Legacy configs default to disabled;
 invalid enabled values block new orders rather than dropping attribution.

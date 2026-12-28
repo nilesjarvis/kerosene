@@ -1,9 +1,11 @@
 use chrono::{DateTime, Datelike, Duration, TimeZone, Utc, Weekday};
 use chrono_tz::Tz;
 
+mod alerts;
 mod calendar;
 mod calendar_data;
 
+pub(crate) use alerts::MarketSessionAlerts;
 pub(crate) use calendar::{MarketClock, MarketClockState};
 
 // ---------------------------------------------------------------------------

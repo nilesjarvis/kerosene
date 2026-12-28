@@ -407,6 +407,7 @@ impl TradingTerminal {
         self.custom_themes = defaults.custom_themes;
         self.sound_enabled = defaults.sound_enabled;
         self.desktop_notifications = defaults.desktop_notifications;
+        self.market_session_alerts.enabled = defaults.market_session_alerts_enabled;
         self.toast_position = defaults.toast_position;
         self.toast_animations_enabled = defaults.toast_animations_enabled;
         self.income_alerts_enabled = defaults.income_alerts_enabled;

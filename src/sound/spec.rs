@@ -40,6 +40,13 @@ const ERROR_TONES: &[Tone] = &[Tone {
     waveform: Waveform::Sine,
 }];
 
+const MARKET_SESSION_TONES: &[Tone] = &[Tone {
+    freq_hz: 1046.5,
+    duration_ms: 180,
+    amplitude: 0.24,
+    waveform: Waveform::Sine,
+}; 2];
+
 const INTEREST_TONES: &[Tone] = &[
     Tone {
         freq_hz: 740.0,
@@ -249,6 +256,11 @@ pub(super) fn sound_spec(kind: SoundKind) -> SoundSpec {
         SoundKind::Interest => SoundSpec {
             tones: INTEREST_TONES,
             gap_ms: 55,
+            fallback_event: Some("message-new-instant"),
+        },
+        SoundKind::MarketSession => SoundSpec {
+            tones: MARKET_SESSION_TONES,
+            gap_ms: 80,
             fallback_event: Some("message-new-instant"),
         },
         SoundKind::HudOrder => SoundSpec {

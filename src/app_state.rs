@@ -635,6 +635,7 @@ pub(crate) struct TradingTerminal {
     // Notification settings
     pub(crate) sound_enabled: bool,
     pub(crate) desktop_notifications: bool,
+    pub(crate) market_session_alerts: crate::market_sessions::MarketSessionAlerts,
     pub(crate) income_alerts_enabled: bool,
     pub(crate) last_income_alert_time: Option<u64>,
     pub(crate) liquidation_alerts_enabled: bool,

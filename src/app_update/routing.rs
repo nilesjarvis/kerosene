@@ -173,6 +173,7 @@ pub(super) fn message_route(message: &Message) -> UpdateRoute {
         | Message::CalendarWindowFilterChanged(_)
         | Message::EnterApplication
         | Message::ToggleSound
+        | Message::ToggleMarketSessionAlerts
         | Message::ToggleDesktopNotifications => UpdateRoute::Chrome,
 
         Message::OrderPriceChanged(_)
