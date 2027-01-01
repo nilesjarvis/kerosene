@@ -58,7 +58,8 @@ impl TradingTerminal {
             }
             message @ (Message::TickerTapeRefreshTick
             | Message::TickerTapeContextsLoaded(_, _, _, _)
-            | Message::TickerTapeExchangeStatsLoaded(_, _, _)) => {
+            | Message::TickerTapeExchangeStatsLoaded(_, _, _)
+            | Message::TickerTapeVixLoaded(_, _)) => {
                 return self.update_ticker_tape_market(message);
             }
             message if is_live_watchlist_market_message(&message) => {

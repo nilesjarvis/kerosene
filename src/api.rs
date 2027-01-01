@@ -15,6 +15,7 @@ mod sec;
 mod shared_reads;
 mod updates;
 mod user_fills;
+pub(crate) mod vix;
 mod watchlist;
 
 pub use calendar::{CalendarEvent, fetch_economic_calendar};

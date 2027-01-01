@@ -19,6 +19,7 @@ impl TradingTerminal {
         Task::batch([
             self.request_ticker_tape_context_refresh(force),
             self.request_ticker_tape_exchange_stats_refresh(force),
+            self.request_ticker_tape_vix_refresh(),
         ])
     }
 
@@ -84,8 +85,39 @@ impl TradingTerminal {
             Message::TickerTapeExchangeStatsLoaded(request_id, requested_at, result) => {
                 self.apply_ticker_tape_exchange_stats_loaded(request_id, requested_at, result)
             }
+            Message::TickerTapeVixLoaded(request_id, result) => {
+                let vix = &mut self.ticker_tape_vix;
+                if vix.loading && vix.request_id == request_id {
+                    vix.loading = false;
+                    vix.failed = result.is_err();
+                    if let Ok(quote) = result {
+                        vix.quote = Some(quote);
+                    }
+                }
+                Task::none()
+            }
             _ => Task::none(),
         }
+    }
+
+    fn request_ticker_tape_vix_refresh(&mut self) -> Task<Message> {
+        let vix = &mut self.ticker_tape_vix;
+        if !self.ticker_tape_enabled {
+            vix.loading = false;
+            vix.failed = false;
+            vix.quote = None;
+            return Task::none();
+        }
+        if vix.loading {
+            return Task::none();
+        }
+
+        vix.request_id = vix.request_id.saturating_add(1);
+        vix.loading = true;
+        let request_id = vix.request_id;
+        Task::perform(api::vix::fetch_vix(), move |result| {
+            Message::TickerTapeVixLoaded(request_id, result)
+        })
     }
 
     fn request_ticker_tape_exchange_stats_refresh(&mut self, force: bool) -> Task<Message> {

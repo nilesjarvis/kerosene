@@ -608,6 +608,7 @@ pub(crate) struct TradingTerminal {
     pub(crate) ticker_tape_exchange_stats_loading: bool,
     pub(crate) ticker_tape_exchange_stats_request_id: u64,
     pub(crate) ticker_tape_exchange_stats_last_fetch_ms: Option<u64>,
+    pub(crate) ticker_tape_vix: crate::market_state::TickerTapeVix,
     // Favourite symbol keys (displayed at top of symbol search)
     pub(crate) favourite_symbols: Vec<String>,
     // Global risk filter for symbols the trader wants hidden everywhere.

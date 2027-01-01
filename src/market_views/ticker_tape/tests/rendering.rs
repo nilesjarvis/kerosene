@@ -1,4 +1,6 @@
+use super::super::ticker_tape_stats_width;
 use super::outcome_symbol;
+use crate::api::vix::VixQuote;
 use crate::api::{ExchangeStats, WatchlistContext};
 use crate::app_state::TradingTerminal;
 use crate::config::KeroseneConfig;
@@ -21,6 +23,12 @@ async fn ticker_tape_preserves_scrolling_copies_clipping_and_selection() {
     terminal.all_mids.insert("BTC".to_string(), 50_000.0);
     terminal.all_mids.insert("#950".to_string(), 0.42);
     let now = TradingTerminal::now_ms();
+    terminal.ticker_tape_vix.quote = Some(VixQuote {
+        value: 18.21,
+        bar_ms: Some(now - 900_000),
+        delay_seconds: 900,
+        closed: false,
+    });
     terminal
         .all_mids_updated_at_ms
         .insert("BTC".to_string(), now);
@@ -112,7 +120,7 @@ async fn ticker_tape_preserves_scrolling_copies_clipping_and_selection() {
                         for message in messages {
                             if let Message::SymbolSelected(key) = message {
                                 assert!(
-                                    (x as f32) < width - 356.0,
+                                    (x as f32) < width - ticker_tape_stats_width(width),
                                     "fixed stats must not select a symbol"
                                 );
                                 assert_ne!(key, "HIDDEN");

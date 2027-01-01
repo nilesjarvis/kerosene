@@ -382,6 +382,7 @@ impl TradingTerminal {
             ticker_tape_exchange_stats_loading: false,
             ticker_tape_exchange_stats_request_id: 0,
             ticker_tape_exchange_stats_last_fetch_ms: None,
+            ticker_tape_vix: Default::default(),
             live_watchlists,
             positioning_infos: HashMap::new(),
             next_positioning_info_id: 0,

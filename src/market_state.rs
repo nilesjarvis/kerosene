@@ -10,6 +10,14 @@ mod types;
 
 pub(crate) const MARKET_ASSET_CONTEXT_MAX_AGE_MS: u64 = 15_000;
 
+#[derive(Default)]
+pub(crate) struct TickerTapeVix {
+    pub quote: Option<crate::api::vix::VixQuote>,
+    pub request_id: u64,
+    pub loading: bool,
+    pub failed: bool,
+}
+
 pub use dom_ladder::DomLadderRow;
 #[cfg(test)]
 pub(crate) use dom_ladder::build_dom_ladder_rows;

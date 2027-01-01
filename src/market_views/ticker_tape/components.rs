@@ -1,13 +1,15 @@
+use crate::api::ExchangeStats;
 use crate::helpers;
 use crate::message::Message;
 
-use super::formatting::{PreparedTickerTapeItem, exchange_stat_usd_label, pct_color};
+use super::formatting::{PreparedTickerTapeItem, VixLabels, exchange_stat_usd_label, pct_color};
 use super::{
     TICKER_TAPE_HEIGHT, TICKER_TAPE_ICON_SIZE, TICKER_TAPE_ITEM_HORIZONTAL_PADDING,
     TICKER_TAPE_ITEM_SPACING, TICKER_TAPE_SECTION_SEPARATOR_WIDTH, TICKER_TAPE_SEPARATOR_WIDTH,
+    TICKER_TAPE_STATS_WIDTH,
 };
 use iced::widget::container as container_style;
-use iced::widget::{button, container, row, rule, text};
+use iced::widget::{button, container, row, rule, space, text, tooltip};
 use iced::{Color, Element, Fill, Length, Theme};
 
 // ---------------------------------------------------------------------------
@@ -113,38 +115,65 @@ pub(super) fn ticker_tape_divider_style(
     }
 }
 
-pub(super) fn ticker_tape_exchange_stats(
-    volume_24h: Option<f64>,
-    open_interest: Option<f64>,
+pub(super) fn ticker_tape_stats(
+    stats: Option<ExchangeStats>,
+    vix: VixLabels,
     theme: &Theme,
     width: f32,
 ) -> Element<'static, Message> {
-    let content = row![
-        ticker_tape_exchange_stat("24h Volume", volume_24h, theme),
-        ticker_tape_exchange_stat("Open Interest", open_interest, theme),
+    let compact = width < TICKER_TAPE_STATS_WIDTH;
+    let volume = exchange_stat_usd_label(stats.map(|s| s.volume_24h_notional_usd));
+    let interest = exchange_stat_usd_label(stats.map(|s| s.open_interest_notional_usd));
+    let vix_stat = row![
+        ticker_tape_stat("VIX", vix.value, theme),
+        text(vix.status)
+            .size(10)
+            .color(theme.extended_palette().background.weak.text),
     ]
-    .spacing(20)
+    .spacing(5)
+    .align_y(iced::Alignment::Center);
+    let content = row![
+        ticker_tape_stat(
+            if compact { "24h Vol" } else { "24h Volume" },
+            volume,
+            theme
+        ),
+        space::horizontal(),
+        ticker_tape_stat(
+            if compact { "OI" } else { "Open Interest" },
+            interest,
+            theme
+        ),
+        space::horizontal(),
+        tooltip(
+            vix_stat,
+            text(vix.tooltip).size(11),
+            tooltip::Position::Bottom
+        )
+        .style(container::rounded_box),
+    ]
+    .spacing(4)
     .align_y(iced::Alignment::Center);
 
     container(content)
         .width(Length::Fixed(width))
         .height(Length::Fixed(TICKER_TAPE_HEIGHT))
-        .padding([0, 12])
+        .padding([0, if compact { 8 } else { 12 }])
         .center_y(Length::Fixed(TICKER_TAPE_HEIGHT))
         .clip(true)
         .into()
 }
 
-fn ticker_tape_exchange_stat(
+fn ticker_tape_stat(
     label: &'static str,
-    value: Option<f64>,
+    value: String,
     theme: &Theme,
 ) -> Element<'static, Message> {
     row![
         text(label)
             .size(11)
             .color(theme.extended_palette().background.weak.text),
-        text(exchange_stat_usd_label(value))
+        text(value)
             .size(12)
             .font(crate::app_fonts::monospace_font()),
     ]

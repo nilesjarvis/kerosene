@@ -669,11 +669,23 @@ requests are not persisted.
 ## Ticker Tape
 
 The ticker tape is an optional full-width strip below the top bar. It displays
-favourite symbols and scrolls continuously. A fixed exchange-stats section on
-the right remains visible while the favourites move. Its 24-hour volume sums
-the live `dayNtlVlm` values from Hyperliquid's main-perp, HIP-3, and spot asset
-contexts. Notional open interest sums `openInterest * markPx` across main-perp
-and HIP-3 contexts; spot is excluded because it has no open interest.
+favourite symbols and scrolls continuously. A fixed section on the right shows
+24-hour volume, open interest, and the Cboe Volatility Index (VIX), even with
+no favourites. Volume sums the live `dayNtlVlm` values from Hyperliquid's
+main-perp, HIP-3, and spot asset contexts. Notional open interest sums
+`openInterest * markPx` across main-perp and HIP-3 contexts. Spot markets
+have no open interest.
+
+The VIX value is in index points. Kerosene requests the latest five-minute bar
+for `^VIX` from [MarketGrep (marketgrep.com)](https://www.marketgrep.com/api/intraday/%5EVIX)
+under [CC BY 4.0](https://www.marketgrep.com/license/). The
+[public API](https://www.marketgrep.com/developers) needs no key. The tape shows
+the reported delay (normally 15 minutes). Hover over VIX for the source and bar
+time in the terminal's display time zone. A closed session is marked `closed`.
+When no bars are available, a reported previous close is marked `prev close`.
+If a request fails, the last value is marked `stale`, or a dash appears if
+there is no value yet. During an open session a bar more than ten minutes
+beyond the reported delay is also marked `stale`.
 
 Live symbol refreshes remove delisted markets from favourites and saved-layout
 favourites, clear their ticker contexts, and persist the cleanup even when the
@@ -688,6 +700,7 @@ State includes:
 - `ticker_tape_scroll_px`
 - `ticker_tape_ctxs`
 - `ticker_tape_exchange_stats`
+- `ticker_tape_vix`
 - refresh timestamps and loading flags
 
 Messages include:
@@ -697,11 +710,13 @@ Messages include:
 - `TickerTapeRefreshTick`
 - `TickerTapeContextsLoaded`
 - `TickerTapeExchangeStatsLoaded`
+- `TickerTapeVixLoaded`
 
 Ticker tape context fetches are separate from live watchlists so disabling or
-changing one surface does not disturb the other. Exchange stats refresh every
-minute while the ticker tape is visible; incomplete API snapshots leave the
-last complete value in place.
+changing one surface does not disturb the other. Exchange stats and VIX refresh
+independently each minute while the tape is visible. Incomplete Hyperliquid
+snapshots leave the last complete totals in place. VIX uses a separate public
+request in `src/api/vix.rs` with no account or favourite data.
 
 The view prepares price/percentage labels and their widths once after collecting
 the market values and display denomination. Widgets consume those prepared items;

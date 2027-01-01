@@ -1,6 +1,8 @@
+use crate::app_time::DisplayTimeZone;
 use crate::denomination::DisplayDenominationContext;
 use crate::denomination::format_compact_usd;
 pub(super) use crate::helpers::positive_percent_change as percent_change;
+use crate::market_state::TickerTapeVix;
 use iced::{Color, Theme};
 
 use super::{
@@ -78,6 +80,52 @@ pub(super) fn exchange_stat_usd_label(value: Option<f64>) -> String {
         .filter(|value| value.is_finite() && *value >= 0.0)
         .map(format_compact_usd)
         .unwrap_or_else(|| "-".to_string())
+}
+
+pub(super) struct VixLabels {
+    pub value: String,
+    pub status: String,
+    pub tooltip: String,
+}
+
+pub(super) fn vix_labels(vix: &TickerTapeVix, now_ms: u64, zone: DisplayTimeZone) -> VixLabels {
+    let Some(quote) = vix.quote else {
+        return VixLabels {
+            value: "-".into(),
+            status: String::new(),
+            tooltip: if vix.loading {
+                "Loading VIX"
+            } else {
+                "VIX unavailable"
+            }
+            .into(),
+        };
+    };
+
+    // Allow two five-minute bars beyond the feed's disclosed delay.
+    let delayed = quote.delay_seconds.div_ceil(60);
+    let status = match quote.bar_ms {
+        _ if vix.failed => "stale".into(),
+        None => "prev close".into(),
+        Some(_) if quote.closed => "closed".into(),
+        Some(ms) if now_ms.saturating_sub(ms) > u64::from(quote.delay_seconds) * 1000 + 600_000 => {
+            "stale".into()
+        }
+        Some(_) if delayed > 0 => format!("{delayed}m delay"),
+        Some(_) => String::new(),
+    };
+    let detail = match quote.bar_ms {
+        Some(ms) => format!("5-minute bar · {} {zone}", zone.format_timestamp(ms)),
+        None => "Previous close".into(),
+    };
+    VixLabels {
+        value: format!("{:.2}", quote.value),
+        status,
+        tooltip: format!(
+            "Cboe Volatility Index · {detail}\nFeed delay {delayed} min · MarketGrep (marketgrep.com) · CC BY 4.0\n{}",
+            crate::api::vix::URL
+        ),
+    }
 }
 
 pub(super) fn pct_color(pct: Option<f64>, theme: &Theme) -> Color {

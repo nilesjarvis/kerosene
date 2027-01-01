@@ -1,11 +1,13 @@
+use crate::api::vix::VixQuote;
 use crate::api::{ExchangeSymbol, MarketType, OutcomeSymbolInfo};
 use crate::app_state::TradingTerminal;
 use crate::denomination::DisplayDenominationContext;
+use crate::market_state::TickerTapeVix;
 use iced::{Color, Theme};
 
 use super::components::{ticker_tape_bar_style, ticker_tape_divider_style};
 use super::formatting::{
-    TickerTapeItem, exchange_stat_usd_label, percent_change, percent_label, price_label,
+    TickerTapeItem, exchange_stat_usd_label, percent_change, percent_label, price_label, vix_labels,
 };
 use super::track::ticker_tape_segment_origins;
 use super::{TICKER_TAPE_ITEM_MAX_WIDTH, TICKER_TAPE_ITEM_MIN_WIDTH};
@@ -142,6 +144,43 @@ fn ticker_tape_labels_use_existing_placeholder_and_sign_conventions() {
     assert_eq!(exchange_stat_usd_label(None), "-");
     assert_eq!(exchange_stat_usd_label(Some(4_250_000_000.0)), "$4.25B");
     assert_eq!(exchange_stat_usd_label(Some(f64::NAN)), "-");
+}
+
+#[test]
+fn vix_shows_index_points_with_delay_close_and_staleness() {
+    let now = 1_798_750_800_000;
+    let labels = |state: &TickerTapeVix| vix_labels(state, now, Default::default());
+    let mut state = TickerTapeVix::default();
+    assert_eq!(labels(&state).value, "-");
+    let quote = VixQuote {
+        value: 18.2,
+        bar_ms: Some(now - 1_200_000),
+        delay_seconds: 900,
+        closed: false,
+    };
+    state.quote = Some(quote);
+    let intraday = labels(&state);
+    assert_eq!(intraday.value, "18.20");
+    assert_eq!(intraday.status, "15m delay");
+    assert!(intraday.tooltip.contains("MarketGrep"));
+    assert!(intraday.tooltip.contains("20:40 UTC"));
+    state.quote = Some(VixQuote {
+        bar_ms: Some(now - 1_800_000),
+        ..quote
+    });
+    assert_eq!(labels(&state).status, "stale");
+    state.quote = Some(VixQuote {
+        closed: true,
+        ..quote
+    });
+    assert_eq!(labels(&state).status, "closed");
+    state.quote = Some(VixQuote {
+        bar_ms: None,
+        ..quote
+    });
+    assert_eq!(labels(&state).status, "prev close");
+    state.failed = true;
+    assert_eq!(labels(&state).status, "stale");
 }
 
 #[test]

@@ -41,7 +41,8 @@ They cover:
 - Chase book streams and reprice ticks
 - TWAP book streams
 - live watchlist refresh ticks
-- ticker tape context refresh ticks
+- one-minute ticker tape ticks for favourite contexts, exchange totals, and
+  the independent [VIX quote](../components/market-data-and-symbols.md#ticker-tape)
 
 Order-book panes, Chase, and TWAP use `market_book_subscription` to choose the
 Hyperliquid or Hydromancer stream from the configured read-data provider and

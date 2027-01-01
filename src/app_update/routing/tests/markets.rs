@@ -274,6 +274,10 @@ fn market_chart_feed_and_export_routes_stay_on_their_feature_modules() {
     );
     assert_route(Message::OutcomeRulesToggled(65), UpdateRoute::Market);
     assert_route(
+        Message::TickerTapeVixLoaded(1, Err("unavailable".into())),
+        UpdateRoute::Market,
+    );
+    assert_route(
         Message::TickerTapeExchangeStatsLoaded(
             1,
             10,

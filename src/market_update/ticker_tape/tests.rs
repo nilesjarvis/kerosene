@@ -26,6 +26,7 @@ fn terminal_with_ticker_tape(symbols: &[&str]) -> TradingTerminal {
     terminal.ticker_tape_exchange_stats_loading = false;
     terminal.ticker_tape_exchange_stats_request_id = 0;
     terminal.ticker_tape_exchange_stats_last_fetch_ms = None;
+    terminal.ticker_tape_vix = Default::default();
     terminal
 }
 
@@ -47,7 +48,68 @@ fn ticker_tape_refresh_requests_exchange_stats_without_favourites() {
 
     assert!(terminal.ticker_tape_exchange_stats_loading);
     assert_eq!(terminal.ticker_tape_exchange_stats_request_id, 1);
+    assert!(terminal.ticker_tape_vix.loading);
     assert!(!terminal.ticker_tape_contexts_loading);
+}
+
+#[test]
+fn vix_refresh_is_independent_and_marks_the_last_quote_stale_on_error() {
+    let mut terminal = terminal_with_ticker_tape(&[]);
+    let _task = terminal.update_market(Message::TickerTapeRefreshTick);
+    let id = terminal.ticker_tape_vix.request_id;
+    let _task = terminal.update_market(Message::TickerTapeRefreshTick);
+    assert_eq!(terminal.ticker_tape_vix.request_id, id);
+
+    let quote = api::vix::VixQuote {
+        value: 18.21,
+        bar_ms: Some(1_798_750_800_000),
+        delay_seconds: 900,
+        closed: false,
+    };
+    let _task = terminal.update_market(Message::TickerTapeVixLoaded(id, Ok(quote)));
+    assert_eq!(terminal.ticker_tape_vix.quote, Some(quote));
+    assert!(!terminal.ticker_tape_vix.loading);
+    assert!(terminal.ticker_tape_exchange_stats_loading);
+
+    let _task = terminal.update_market(Message::TickerTapeRefreshTick);
+    let retry = terminal.ticker_tape_vix.request_id;
+    assert_ne!(id, retry);
+    let _task = terminal.update_market(Message::TickerTapeVixLoaded(retry, Err("offline".into())));
+    assert!(terminal.ticker_tape_vix.failed);
+    assert_eq!(terminal.ticker_tape_vix.quote, Some(quote));
+    assert!(terminal.ticker_tape_exchange_stats_loading);
+}
+
+#[test]
+fn vix_refresh_ignores_disabled_superseded_and_duplicate_results() {
+    let mut terminal = terminal_with_ticker_tape(&[]);
+    let _task = terminal.request_ticker_tape_refresh(true);
+    let first = terminal.ticker_tape_vix.request_id;
+    terminal.ticker_tape_enabled = false;
+    let _task = terminal.request_ticker_tape_refresh(true);
+    assert!(!terminal.ticker_tape_vix.loading);
+    let failed = |id| Message::TickerTapeVixLoaded(id, Err("offline".into()));
+    let _task = terminal.update_market(failed(first));
+    assert!(!terminal.ticker_tape_vix.failed);
+
+    terminal.ticker_tape_enabled = true;
+    let _task = terminal.request_ticker_tape_refresh(true);
+    let current = terminal.ticker_tape_vix.request_id;
+    let _task = terminal.update_market(failed(first));
+    assert!(terminal.ticker_tape_vix.loading);
+    assert!(!terminal.ticker_tape_vix.failed);
+    let _task = terminal.update_market(failed(current));
+    assert!(terminal.ticker_tape_vix.failed);
+    let _task = terminal.update_market(Message::TickerTapeVixLoaded(
+        current,
+        Ok(api::vix::VixQuote {
+            value: 15.0,
+            bar_ms: None,
+            delay_seconds: 900,
+            closed: true,
+        }),
+    ));
+    assert!(terminal.ticker_tape_vix.quote.is_none());
 }
 
 #[test]

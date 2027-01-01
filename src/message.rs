@@ -727,6 +727,7 @@ pub(crate) enum Message {
         Result<crate::api::WatchlistContextsResponse, String>,
     ),
     TickerTapeExchangeStatsLoaded(u64, u64, Result<crate::api::ExchangeStats, String>),
+    TickerTapeVixLoaded(u64, Result<crate::api::vix::VixQuote, String>),
     // Add widget menu
     ToggleAddWidgetMenu(WorkspaceId),
     ToggleLayoutMenu,

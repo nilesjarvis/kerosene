@@ -7,10 +7,10 @@ mod track;
 use crate::app_state::TradingTerminal;
 use crate::message::Message;
 use components::{
-    ticker_tape_bar_style, ticker_tape_exchange_stats, ticker_tape_item,
-    ticker_tape_section_separator, ticker_tape_separator,
+    ticker_tape_bar_style, ticker_tape_item, ticker_tape_section_separator, ticker_tape_separator,
+    ticker_tape_stats,
 };
-use formatting::{TickerTapeItem, percent_change};
+use formatting::{TickerTapeItem, percent_change, vix_labels};
 use iced::widget::{container, responsive, row, text};
 use iced::{Element, Fill, Length, Theme};
 use track::TickerTapeTrack;
@@ -27,8 +27,18 @@ const TICKER_TAPE_ITEM_HORIZONTAL_PADDING: u16 = 12;
 const TICKER_TAPE_ITEM_SPACING: u32 = 5;
 const TICKER_TAPE_SEPARATOR_WIDTH: f32 = 1.0;
 const TICKER_TAPE_SECTION_SEPARATOR_WIDTH: f32 = 1.0;
-const TICKER_TAPE_EXCHANGE_STATS_WIDTH: f32 = 356.0;
+const TICKER_TAPE_STATS_WIDTH: f32 = 456.0;
+const TICKER_TAPE_COMPACT_STATS_WIDTH: f32 = 356.0;
 const TICKER_TAPE_TEXT_CHAR_WIDTH: f32 = 7.0;
+
+fn ticker_tape_stats_width(available_width: f32) -> f32 {
+    let width = (available_width - TICKER_TAPE_SECTION_SEPARATOR_WIDTH).max(0.0);
+    if width < TICKER_TAPE_STATS_WIDTH + TICKER_TAPE_ITEM_MIN_WIDTH {
+        width.min(TICKER_TAPE_COMPACT_STATS_WIDTH)
+    } else {
+        TICKER_TAPE_STATS_WIDTH
+    }
+}
 
 impl TradingTerminal {
     pub(crate) fn ticker_tape_bar_height(&self) -> f32 {
@@ -56,8 +66,7 @@ impl TradingTerminal {
         let denomination = self.display_denomination_context();
         let pane_corner_radius = self.pane_corner_radius;
         let dividers_enabled = self.pane_dividers_enabled;
-        let stats_width = (available_width - TICKER_TAPE_SECTION_SEPARATOR_WIDTH)
-            .clamp(0.0, TICKER_TAPE_EXCHANGE_STATS_WIDTH);
+        let stats_width = ticker_tape_stats_width(available_width);
         let tape_available_width =
             (available_width - stats_width - TICKER_TAPE_SECTION_SEPARATOR_WIDTH).max(0.0);
 
@@ -116,15 +125,17 @@ impl TradingTerminal {
                 .into()
         };
 
-        let exchange_stats = self.ticker_tape_exchange_stats;
-        let volume_24h = exchange_stats.map(|stats| stats.volume_24h_notional_usd);
-        let open_interest = exchange_stats.map(|stats| stats.open_interest_notional_usd);
+        let vix = vix_labels(
+            &self.ticker_tape_vix,
+            self.status_bar_now_ms,
+            self.display_timezone,
+        );
 
         container(
             row![
                 tape_layer,
                 ticker_tape_section_separator(dividers_enabled),
-                ticker_tape_exchange_stats(volume_24h, open_interest, &theme, stats_width),
+                ticker_tape_stats(self.ticker_tape_exchange_stats, vix, &theme, stats_width),
             ]
             .spacing(0)
             .width(Fill)
