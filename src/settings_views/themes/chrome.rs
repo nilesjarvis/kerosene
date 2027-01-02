@@ -160,6 +160,12 @@ impl TradingTerminal {
         }
 
         let chart_style_controls = column![
+            toggle_status_row(
+                &theme,
+                "Highlight active symbol on charts",
+                self.active_symbol_highlight_enabled,
+                Message::ToggleActiveSymbolHighlight,
+            ),
             row![
                 column![
                     text("Chart style").size(12).color(theme.palette().text),
@@ -262,6 +268,7 @@ impl TradingTerminal {
                     ui_scale: self.ui_scale,
                     pane_border_thickness: self.pane_border_thickness,
                     pane_dividers_enabled: self.pane_dividers_enabled,
+                    active_symbol_highlight_enabled: self.active_symbol_highlight_enabled,
                     pane_corner_radius: self.pane_corner_radius,
                     widget_padding: self.widget_padding_default,
                     outer_widget_border_enabled: self.outer_widget_border_enabled,
@@ -424,6 +431,7 @@ struct AppearancePreview {
     ui_scale: f32,
     pane_border_thickness: f32,
     pane_dividers_enabled: bool,
+    active_symbol_highlight_enabled: bool,
     pane_corner_radius: f32,
     widget_padding: f32,
     outer_widget_border_enabled: bool,
@@ -662,7 +670,7 @@ impl iced::widget::canvas::Program<Message> for AppearancePreview {
         bounds: Rectangle,
         _cursor: iced::mouse::Cursor,
     ) -> Vec<iced::widget::canvas::Geometry> {
-        let mut frame = iced::widget::canvas::Frame::new(renderer, bounds.size());
+        let mut frame = crate::main_view::chart_highlight_frame(renderer, bounds);
         if bounds.width <= 0.0 || bounds.height <= 0.0 {
             return vec![frame.into_geometry()];
         }
@@ -903,6 +911,19 @@ impl iced::widget::canvas::Program<Message> for AppearancePreview {
                     Color { a: 0.16, ..primary },
                 );
             }
+        }
+
+        if self.active_symbol_highlight_enabled {
+            crate::main_view::draw_chart_highlight(
+                &mut frame,
+                Rectangle::new(
+                    Point::new(chart_x, content_y),
+                    Size::new(chart_w, content_h),
+                ),
+                self.pane_corner_radius,
+                primary,
+                1.0,
+            );
         }
 
         vec![frame.into_geometry()]

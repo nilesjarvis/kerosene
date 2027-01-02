@@ -224,6 +224,21 @@ transparency is disabled.
 
 ## Chart Visual Preferences
 
+In **Settings > Themes > Appearance > Chart Style**, turn on **Highlight
+active symbol on charts** to see which candlestick charts match the symbol
+used by order entry and linked widgets. The Appearance preview shows the
+theme accent, thicker outline and subtle tint. The outline stays visible
+with divider lines turned off.
+
+All timeframes showing the same primary market highlight together, including
+charts in Canvas workspaces and detached windows. Comparison series and
+other markets with the same ticker do not count as matches. Switching symbols
+traces the new outline clockwise while the previous one recedes.
+
+`Message::ToggleActiveSymbolHighlight` routes to Preferences. The
+`main_view/chart_highlight.rs` overlay uses the window's redraw events during
+the transition and leaves chart input and layout unchanged.
+
 Chart preferences include:
 
 - dotted background and opacity

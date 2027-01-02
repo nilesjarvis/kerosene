@@ -403,6 +403,7 @@ impl TradingTerminal {
             .collect();
         self.outer_widget_border_enabled = defaults.outer_widget_border_enabled;
         self.pane_dividers_enabled = defaults.pane_dividers_enabled;
+        self.active_symbol_highlight_enabled = defaults.active_symbol_highlight_enabled;
         self.custom_window_chrome_enabled = defaults.custom_window_chrome_enabled;
         self.custom_themes = defaults.custom_themes;
         self.sound_enabled = defaults.sound_enabled;

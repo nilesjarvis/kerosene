@@ -260,6 +260,9 @@ pub struct KeroseneConfig {
     /// Show pane outlines, title separators, and resize highlight lines without changing gaps.
     #[serde(default = "default_true")]
     pub pane_dividers_enabled: bool,
+    /// Highlight candlestick panes whose primary market matches the global active symbol.
+    #[serde(default)]
+    pub active_symbol_highlight_enabled: bool,
     /// Corner radius applied to pane widgets in pixels.
     #[serde(default = "default_pane_corner_radius")]
     pub pane_corner_radius: f32,

@@ -416,6 +416,7 @@ pub(super) fn message_route(message: &Message) -> UpdateRoute {
         | Message::MonospaceFontImported(_)
         | Message::PaneBorderThicknessChanged(_)
         | Message::TogglePaneDividers(_)
+        | Message::ToggleActiveSymbolHighlight(_)
         | Message::PaneCornerRadiusChanged(_)
         | Message::ToggleOuterWidgetBorder(_)
         | Message::DefaultWidgetPaddingChanged(_)
