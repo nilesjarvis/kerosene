@@ -7,7 +7,7 @@ Last audited against the repository: 2026-06-19.
 Kerosene is a GPU-accelerated desktop trading terminal for Hyperliquid, built in
 Rust with the **iced** GUI framework.
 
-- **Package:** `kerosene` 0.1.9
+- **Package:** `kerosene` (see `[package].version` in `Cargo.toml`)
 - **Rust edition:** 2024
 - **Framework:** `iced` 0.14 with `default`, `tokio`, `canvas`, `svg`,
   `advanced`, and `image` features
@@ -145,6 +145,36 @@ Packaging:
 
 Docs-only changes usually do not need Rust validation unless examples, doctests,
 or generated documentation are affected.
+
+## Versioning and Releases
+
+**Leave the version unchanged by default.** Bump it only when the user requests
+a version change or a new release. Routine fixes, feature work, commits, pushes,
+and local package builds do not trigger a bump. Batch changes into one bump per
+release. Reuse the intended version when retrying the same unpublished release.
+
+Before bumping, compare `Cargo.toml` with the latest release tag on the target
+branch and review the full set of changes since that release. Explain the
+proposed old and new versions in terms of user impact and compatibility.
+Choose the smallest bump that covers the entire release.
+
+| Level | When to use it |
+| --- | --- |
+| None | Documentation, tests, refactors, and internal maintenance alone normally wait for the next release. |
+| Patch (`0.5.0` → `0.5.1`) | Compatible fixes, performance improvements, and small UI refinements. Restoring missing transfers and highlighting the active chart together warrant a patch. |
+| Minor (`0.5.0` → `0.6.0`) | A meaningful new capability, such as a new chart widget, order type, or exchange integration. During `0.x`, also use a minor bump for breaking changes and document the migration. |
+| Major (`1.4.2` → `2.0.0`) | After 1.0, a breaking change such as dropping support for existing saved layouts without automatic migration. Move from `0.x` to `1.0.0` only when the user explicitly chooses a stable release. |
+
+Use accurate commit subjects. Reserve `feat:` for new capabilities. Use
+`fix:` for corrections and `perf:` for performance work. The read-only
+`./scripts/release-scope.sh` infers a bump from commit subjects and can
+overstate small changes. Review its suggestion before running
+`./scripts/release-local.sh`, which bumps, tags, and publishes automatically.
+If the proposed version is wrong, resolve the mismatch before publishing.
+
+For a version bump, let Cargo update `Cargo.lock` and include it with
+`Cargo.toml` in the release commit. Run `cargo check --locked` and verify the
+package version and intended tag agree before tagging.
 
 ## Code Style Guidelines
 
