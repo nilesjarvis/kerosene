@@ -351,16 +351,20 @@ before pagination and keep separate page and expanded-row state.
 
 Rows show the time in the selected city, direction, asset, exact decimal amount, sender/recipient
 (or the internal account route), and status. Expanded rows expose the full
-wallet addresses and ledger transaction with copy controls. Transfer fees use
-the reported fee asset when present; older spot records do not infer that asset
-from the transferred token. Unit errors are only shown in Deposits/Withdrawals.
+wallet addresses and ledger transaction with copy controls. Spot transfers and
+sends show the fee asset only when the ledger provides it. Unit errors are only
+shown in Deposits/Withdrawals.
 
 The [Hyperliquid ledger schema](https://hyperliquid.gitbook.io/hyperliquid-docs/for-developers/api/websocket/subscriptions)
-(checked 2026-09-17) defines `spotTransfer`, `internalTransfer`,
-`subAccountTransfer`, and `accountClassTransfer`. Direction is relative to the
-connected account, with case-insensitive address comparisons. Bridge records
-remain in Deposits/Withdrawals; vault flows, rewards, and genesis allocations
-are not token transfers. Unit's Hyperliquid-side spot movement may appear in
+defines `spotTransfer`, `internalTransfer`, `subAccountTransfer`,
+`accountClassTransfer`, and `send`. USDC moves between a parent and subaccount
+can appear as `send`. These records use `token` and `amount`. The
+[Send Asset route](https://hyperliquid.gitbook.io/hyperliquid-docs/for-developers/api/exchange-endpoint#send-asset)
+uses `spot` for Spot, an empty string for Perps, and the DEX name for other
+markets. Direction is relative to the connected account, with case-insensitive
+address comparisons. Bridge records remain in Deposits/Withdrawals. Vault
+flows, rewards, and genesis allocations are excluded from Transfers.
+Unit's Hyperliquid-side spot movement may appear in
 Transfers while its bridge operation appears in Deposits/Withdrawals.
 
 ### API contracts and limitations
