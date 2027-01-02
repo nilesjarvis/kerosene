@@ -64,6 +64,59 @@ fn usdc_transfers_include_spot_perps_and_subaccounts() {
 }
 
 #[test]
+fn send_records_between_master_and_subaccount_appear_in_transfers() {
+    let delta = json!({
+        "type": "send", "user": "MASTER", "destination": "SUB",
+        "sourceDex": "spot", "destinationDex": "spot",
+        "token": "USDC", "amount": "123.456789", "fee": "0.0", "feeToken": ""
+    });
+    for (account, direction) in [
+        ("master", TransferDirection::Sent),
+        ("sub", TransferDirection::Received),
+    ] {
+        let entry = parse(delta.clone(), account)
+            .expect("valid")
+            .expect("transfer");
+        assert_eq!(entry.direction, direction);
+        assert_eq!(entry.asset, "USDC");
+        assert_eq!(entry.amount, "123.456789");
+        assert_eq!(entry.source_chain, "Spot");
+        assert_eq!(entry.destination_chain, "Spot");
+        assert!(entry.fee_asset.is_none());
+        assert!(TransferHistoryKind::Transfers.includes(&entry));
+        assert!(!TransferHistoryKind::DepositsWithdrawals.includes(&entry));
+    }
+    assert!(parse(delta, "unrelated").expect("ignored").is_none());
+}
+
+#[test]
+fn send_records_preserve_internal_dex_routes_and_token_amounts() {
+    let mut delta = json!({
+        "type": "send", "user": "account", "destination": "account",
+        "sourceDex": "spot", "destinationDex": "xyz",
+        "token": "USDH", "amount": "5.25", "usdcValue": "5.24", "fee": "0.01", "feeToken": "USDC"
+    });
+    let entry = parse(delta.clone(), "account")
+        .expect("valid")
+        .expect("transfer");
+    assert_eq!(entry.direction, TransferDirection::Internal);
+    assert_eq!(entry.source_chain, "Spot");
+    assert_eq!(entry.destination_chain, "xyz");
+    assert_eq!(entry.asset, "USDH");
+    assert_eq!(entry.amount, "5.25");
+    assert_eq!(entry.fee_asset.as_deref(), Some("USDC"));
+
+    delta["token"] = json!("USDC");
+    delta["destinationDex"] = json!("");
+    let entry = parse(delta.clone(), "account")
+        .expect("valid")
+        .expect("transfer");
+    assert_eq!(entry.destination_chain, "Perps");
+    delta["destinationDex"] = Value::Null;
+    assert!(parse(delta, "account").is_err());
+}
+
+#[test]
 fn internal_movements_show_spot_perps_route_without_inventing_an_external_wallet() {
     for (to_perp, source, destination) in [(true, "Spot", "Perps"), (false, "Perps", "Spot")] {
         let entry = parse(

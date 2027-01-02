@@ -1,21 +1,27 @@
 use super::{LedgerEntry, TransferDirection, TransferEntry, TransferProvider, ledger_number};
 
+fn dex_label(dex: &str) -> &str {
+    match dex {
+        "" => "Perps",
+        "spot" => "Spot",
+        name => name,
+    }
+}
+
 pub(super) fn transfer_entry(
     entry: LedgerEntry,
     account: &str,
 ) -> Result<Option<TransferEntry>, String> {
     let delta = &entry.delta;
     let kind = delta["type"].as_str().unwrap_or_default();
-    let spot = kind == "spotTransfer";
-    let account_class = kind == "accountClassTransfer";
-    if !matches!(
-        kind,
-        "spotTransfer" | "internalTransfer" | "subAccountTransfer" | "accountClassTransfer"
-    ) {
-        return Ok(None);
-    }
+    let uses_token_amount = match kind {
+        "spotTransfer" | "send" => true,
+        "internalTransfer" | "subAccountTransfer" | "accountClassTransfer" => false,
+        _ => return Ok(None),
+    };
 
     let invalid = || "Hyperliquid returned an invalid transfer record".to_string();
+    let account_class = kind == "accountClassTransfer";
     let (source, destination, direction, source_chain, destination_chain) = if account_class {
         let to_perp = delta["toPerp"].as_bool().ok_or_else(invalid)?;
         let (source, destination) = if to_perp {
@@ -49,10 +55,17 @@ pub(super) fn transfer_entry(
             // Do not label an unrelated debit/credit as belonging to this account.
             (false, false) => return Ok(None),
         };
-        let chain = if spot { "Spot" } else { "Perps" };
-        (source, destination, direction, chain, chain)
+        let (from, to) = match kind {
+            "send" => (
+                dex_label(delta["sourceDex"].as_str().ok_or_else(invalid)?),
+                dex_label(delta["destinationDex"].as_str().ok_or_else(invalid)?),
+            ),
+            "spotTransfer" => ("Spot", "Spot"),
+            _ => ("Perps", "Perps"),
+        };
+        (source, destination, direction, from, to)
     };
-    let asset = if spot {
+    let asset = if uses_token_amount {
         delta["token"]
             .as_str()
             .filter(|s| !s.trim().is_empty())
@@ -60,7 +73,8 @@ pub(super) fn transfer_entry(
     } else {
         "USDC"
     };
-    let amount = ledger_number(&delta[if spot { "amount" } else { "usdc" }]).ok_or_else(invalid)?;
+    let amount_field = if uses_token_amount { "amount" } else { "usdc" };
+    let amount = ledger_number(&delta[amount_field]).ok_or_else(invalid)?;
     Ok(Some(TransferEntry {
         // Include payload fields because one transaction can emit multiple
         // transfers at the same timestamp. This ID stays runtime-only/redacted.
@@ -84,9 +98,8 @@ pub(super) fn transfer_entry(
         status: "Completed".to_string(),
         failed: false,
         fee: ledger_number(&delta["fee"]),
-        // Older spot records omit feeToken. Do not assume the transferred
-        // token is also the fee token.
-        fee_asset: if spot {
+        // Spot transfers and sends can omit the fee token or report it as empty.
+        fee_asset: if uses_token_amount {
             delta["feeToken"]
                 .as_str()
                 .filter(|s| !s.trim().is_empty())
