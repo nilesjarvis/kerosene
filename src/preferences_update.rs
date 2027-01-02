@@ -297,6 +297,12 @@ impl TradingTerminal {
                 self.pane_dividers_enabled = enabled;
                 self.persist_config();
             }
+            Message::ToggleActiveSymbolHighlight(enabled)
+                if self.active_symbol_highlight_enabled != enabled =>
+            {
+                self.active_symbol_highlight_enabled = enabled;
+                self.persist_config();
+            }
             Message::ToggleOuterWidgetBorder(enabled)
                 if self.outer_widget_border_enabled != enabled =>
             {

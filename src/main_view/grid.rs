@@ -1,6 +1,7 @@
 mod components;
 mod styles;
 
+use super::chart_highlight::ChartHighlightSurface;
 use crate::app_state::TradingTerminal;
 use crate::canvas_state::WorkspaceId;
 use crate::helpers::pane_title;
@@ -186,7 +187,14 @@ impl TradingTerminal {
                 .on_drag(move |event| Message::PaneDragged(workspace, event))
         };
 
-        container(pane_grid_widget)
+        let grid = self.view_with_chart_highlights(
+            pane_grid_widget.into(),
+            ChartHighlightSurface::Grid {
+                panes,
+                dragging: self.workspace_dragging_pane(workspace),
+            },
+        );
+        container(grid)
             .width(Fill)
             .height(Fill)
             .padding([0.0, self.outer_widget_border_padding()])

@@ -64,6 +64,10 @@ Related storage:
 
 It should not store raw active secret values.
 
+`active_symbol_highlight_enabled` is a global appearance preference. It defaults
+to `false` for new and older configurations and resets to `false` when settings
+are cleared. Layouts store their active symbol independently of this preference.
+
 `market_session_alerts_enabled` is an app-wide preference that defaults to
 off for new and existing configurations. It survives layout changes and
 controls both the market chime and desktop notification. The last minute

@@ -959,6 +959,7 @@ pub(crate) enum Message {
     MonospaceFontImported(Result<config::CustomFontConfig, String>),
     PaneBorderThicknessChanged(f32),
     TogglePaneDividers(bool),
+    ToggleActiveSymbolHighlight(bool),
     PaneCornerRadiusChanged(f32),
     ToggleOuterWidgetBorder(bool),
     DefaultWidgetPaddingChanged(f32),

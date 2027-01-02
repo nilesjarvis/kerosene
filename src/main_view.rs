@@ -1,3 +1,4 @@
+mod chart_highlight;
 mod grid;
 mod onboarding;
 mod panes;
@@ -6,6 +7,7 @@ mod title_bar;
 mod unlock;
 mod windows;
 
+pub(crate) use chart_highlight::{chart_highlight_frame, draw_chart_highlight};
 pub(crate) use title_bar::{STATUS_TOGGLES_WIDTH, TIME_ZONE_PICKER_WIDTH};
 
 use crate::app_state::TradingTerminal;

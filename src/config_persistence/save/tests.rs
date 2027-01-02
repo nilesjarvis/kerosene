@@ -89,6 +89,26 @@ fn trade_history_toggle_restores_the_selected_view_on_restart() {
 }
 
 #[test]
+fn active_symbol_highlight_persists_without_changing_the_active_market_or_layout() {
+    use crate::message::Message;
+
+    let (mut terminal, _) = TradingTerminal::boot_from_config(KeroseneConfig::default());
+    let symbol = terminal.active_symbol.clone();
+    let primary = terminal.primary_chart_id;
+    let min_size = terminal.main_window_min_size();
+    let _ = terminal.update(Message::ToggleActiveSymbolHighlight(true));
+    assert!(terminal.config_save_due_at.is_some());
+    assert_eq!(terminal.active_symbol, symbol);
+    assert_eq!(terminal.primary_chart_id, primary);
+    assert_eq!(terminal.main_window_min_size(), min_size);
+
+    let (mut restored, _) = TradingTerminal::boot_from_config(terminal.config_snapshot());
+    assert!(restored.active_symbol_highlight_enabled);
+    let _ = restored.update(Message::ToggleActiveSymbolHighlight(false));
+    assert!(!restored.config_snapshot().active_symbol_highlight_enabled);
+}
+
+#[test]
 fn pane_dividers_toggle_persists_without_changing_layout_geometry() {
     let (mut terminal, _) = TradingTerminal::boot_from_config(KeroseneConfig {
         pane_border_thickness: 8.0,

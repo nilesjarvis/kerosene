@@ -1,3 +1,4 @@
+use super::chart_highlight::ChartHighlightSurface;
 use crate::app_state::TradingTerminal;
 use crate::chart_state::ChartSurfaceId;
 use crate::message::Message;
@@ -62,7 +63,13 @@ impl TradingTerminal {
         {
             self.view_quick_trade_editor_window()
         } else if let Some(state) = self.detached_chart_windows.get(&window_id) {
-            self.view_detached_chart_window(state.chart_id, ChartSurfaceId::Detached(window_id))
+            self.view_with_chart_highlights(
+                self.view_detached_chart_window(
+                    state.chart_id,
+                    ChartSurfaceId::Detached(window_id),
+                ),
+                ChartHighlightSurface::Detached(state.chart_id),
+            )
         } else if let Some(state) = self.detached_spaghetti_windows.get(&window_id) {
             self.view_detached_spaghetti_window(state.chart_id)
         } else if let Some(canvas_id) = self

@@ -65,6 +65,10 @@ fn chrome_layout_calendar_and_portfolio_routes_cover_shared_shell_messages() {
             Message::TogglePaneDividers(enabled),
             UpdateRoute::Preferences,
         );
+        assert_route(
+            Message::ToggleActiveSymbolHighlight(enabled),
+            UpdateRoute::Preferences,
+        );
     }
     assert_route(
         Message::ToggleWindowTransparency(true),
